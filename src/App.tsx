@@ -272,13 +272,13 @@ export default function App() {
               type="button"
               aria-label="Buka Keranjang"
               onClick={() => setCartOpen(true)}
-              className="relative inline-flex min-h-[46px] min-w-[46px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-lime-900/12 bg-[#E6EFE0] px-2.5 py-2 text-[12px] font-semibold text-lime-900 active:bg-lime-200/70"
+              className="relative inline-flex min-h-[46px] min-w-[46px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-lime-900/12 bg-[#E6EFE0] px-2 py-1.5 text-[12px] font-semibold text-lime-900 active:bg-lime-200/70"
             >
-              <Icon3D
-                name="keranjang"
-                size={32}
-                className="rounded-lg border-0 bg-transparent shadow-none"
-                imgClassName="icon-lime-strong"
+              <img
+                src="/icons/keranjang-oren.png"
+                alt=""
+                className="h-auto w-16 shrink-0 object-contain"
+                draggable={false}
               />
               <span className="hidden min-[440px]:inline">Keranjang</span>
               {cart.length > 0 ? (
