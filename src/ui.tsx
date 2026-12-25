@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { RefObject } from "react";
 import type { ChangeStatus, Unit } from "./types";
+import { optimizedImage } from "./images";
 
 /** Gaya per status: ring, badge, teks diff, warna teks bubble, gradasi fallback. */
 export type StatusStyle = {
@@ -83,8 +84,11 @@ export function Icon3D({
       className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-lime-700/15 bg-white/85 shadow-sm ${className}`}
     >
       <img
-        src={`/icons/${name}.png`}
+        src={optimizedImage(`/icons/${name}.png`)}
         alt={alt}
+        width={size}
+        height={size}
+        decoding="async"
         className={`h-full w-full object-contain ${imgClassName}`}
         draggable={false}
       />
@@ -115,9 +119,12 @@ export function PencilIcon({ className = "h-3.5 w-3.5" }: { className?: string }
 export function ItemThumb({
   view,
   className,
+  large = false,
 }: {
   view: { name: string; image: string; status: ChangeStatus };
   className?: string;
+  /** Pop detail memakai varian 448px yang sudah di-prefetch di belakang. */
+  large?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
   const ring = STATUS[view.status].ring;
@@ -127,12 +134,15 @@ export function ItemThumb({
   if (view.image && !failed) {
     return (
       <img
-        src={view.image}
+        src={optimizedImage(view.image, large)}
         alt={view.name}
-        loading="lazy"
+        width={large ? 448 : 256}
+        height={large ? 448 : 256}
+        loading={large ? "eager" : "lazy"}
+        decoding="async"
         onError={() => setFailed(true)}
         style={style}
-        className={`rounded-full object-cover ${className ?? "h-12 w-12"}`}
+        className={`rounded-full bg-[#DCEBC7] object-cover ${className ?? "h-12 w-12"}`}
       />
     );
   }

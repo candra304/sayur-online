@@ -6,8 +6,45 @@
     <meta name="description" content="Sayur Online — indeks harga harian Pasar Flamboyan, Pontianak: sayuran, lauk, bumbu dapur, dan bahan pokok dalam bubble harga." />
     <title>Sayur Online — Indeks Harga Pasar Flamboyan</title>
     <link rel="icon" type="image/png" href="/favicon.png" />
+    <!-- Gambar awal: logo/troli prioritas tinggi, bubble semua prioritas rendah agar tidak merebut bandwidth JS.
+         Browser mengunduhnya bersamaan bundle JS, jadi bubble tidak kelihatan load. -->
+    <link rel="preload" as="image" type="image/webp" href="/icons-opt/logo-sayur-online.webp" fetchpriority="high" />
+    <link rel="preload" as="image" type="image/webp" href="/icons-opt/keranjang-oren.webp" fetchpriority="high" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/daging-sapi.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/kepiting.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/udang.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/ikan-kakap.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/minyak-goreng.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/cumi.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/brokoli.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/kemiri.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/kentang.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/ayam-fillet.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/wortel.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/tomat.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/ikan-tongkol.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/kerang.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/sawi-putih.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/jahe.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/telur-ayam.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/kunyit.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/labu-siam.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/bawang-merah.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/cabai-rawit-merah.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/kangkung.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/bayam.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/lengkuas.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/cabai-merah-besar.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/timun.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/bawang-putih.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/serai.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/gula-pasir.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/beras.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/terong-ungu.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/tepung-terigu.webp" fetchpriority="low" />
+    <link rel="preload" as="image" type="image/webp" href="/images-opt/garam.webp" fetchpriority="low" />
   </head>
-  <body>
+  <body style="background-color:#dcebc7">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

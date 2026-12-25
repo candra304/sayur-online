@@ -92,7 +92,7 @@ export function DetailPop({
         <div className="flex-1 overflow-y-auto px-4 pb-6 pt-5">
           <div className="mx-auto flex max-w-md flex-col">
             <div className="relative mx-auto h-40 w-40">
-              <ItemThumb view={activeView} className="h-40 w-40 text-2xl" />
+              <ItemThumb view={activeView} large className="h-40 w-40 text-2xl" />
               {canEdit ? (
                 <button
                   type="button"

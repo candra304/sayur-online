@@ -1,0 +1,20 @@
+# Cache gambar & aset Sayur Online (Cloudflare Pages).
+# Gambar optimal: simpan seminggu di HP, perbarui diam-diam sesudahnya.
+/images-opt/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+/icons-opt/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+/images/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+/icons/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+# Bundle JS/CSS ber-hash: tidak pernah berubah di nama yang sama.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+# Service worker dan HTML selalu cek versi terbaru.
+/sw.js
+  Cache-Control: no-cache
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache

@@ -24,6 +24,7 @@ import type {
   ViewMode,
 } from "./types";
 import { Icon3D, ItemThumb, STATUS, chipClass } from "./ui";
+import { optimizedImage, scheduleBackgroundPrefetch } from "./images";
 import {
   canSessionEdit,
   enqueueDeskOrder,
@@ -77,6 +78,17 @@ export default function App() {
   useEffect(() => {
     saveCart(cart);
   }, [cart]);
+
+  // Gambar pop detail + ikon panel dimuat di belakang saat idle,
+  // jadi klik item/keranjang tidak pernah menunggu gambar.
+  useEffect(() => {
+    scheduleBackgroundPrefetch([
+      ...views.map((view) => optimizedImage(view.image, true)),
+      optimizedImage("/icons/keranjang.png"),
+    ]);
+    // Hanya sekali sesudah layar awal tenang.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (!catMenuOpen) return;
@@ -245,7 +257,7 @@ export default function App() {
       <header className="relative z-30 border-b border-lime-900/10 bg-[#DCEBC7] px-3 pb-2 pt-2">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2.5">
-            <img src="/icons/logo-sayur-online.png" alt="Logo Sayur Online" className="h-[64px] w-auto shrink-0 object-contain" draggable={false} />
+            <img src={optimizedImage("/icons/logo-sayur-online.png")} alt="Logo Sayur Online" width={167} height={192} fetchPriority="high" decoding="async" className="h-[64px] w-auto shrink-0 object-contain" draggable={false} />
             <div className="min-w-0">
               <h1 className="sr-only">Sayur Online</h1>
               <p className="flex items-center gap-1 text-[11px] font-medium leading-tight text-lime-800">
@@ -275,8 +287,12 @@ export default function App() {
               className="relative inline-flex min-h-[46px] min-w-[46px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-lime-900/12 bg-[#E6EFE0] px-2 py-1.5 text-[12px] font-semibold text-lime-900 active:bg-lime-200/70"
             >
               <img
-                src="/icons/keranjang-oren.png"
+                src={optimizedImage("/icons/keranjang-oren.png")}
                 alt=""
+                width={168}
+                height={112}
+                fetchPriority="high"
+                decoding="async"
                 className="h-auto w-16 shrink-0 object-contain"
                 draggable={false}
               />

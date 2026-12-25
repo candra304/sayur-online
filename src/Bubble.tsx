@@ -5,6 +5,7 @@ import type { Simulation, SimulationNodeDatum } from "d3";
 import { formatNominalRp, formatPercent, formatPriceUnit } from "./data";
 import type { ChangeStatus, VegetableView } from "./types";
 import { STATUS, initials } from "./ui";
+import { optimizedImage } from "./images";
 
 const TINT_COLOR: Record<ChangeStatus, string> = {
   naik: "#14532D",
@@ -76,10 +77,12 @@ function BubbleSvg({
   view,
   r,
   failed,
+  onImageError,
 }: {
   view: VegetableView;
   r: number;
   failed: boolean;
+  onImageError: () => void;
 }) {
   const clipId = `clip-${view.id}`;
   const style = STATUS[view.status];
@@ -106,9 +109,11 @@ function BubbleSvg({
           <circle cx="50" cy="50" r="50" />
         </clipPath>
       </defs>
+      <circle cx="50" cy="50" r="50" fill="#DCEBC7" />
       {view.image && !failed ? (
         <image
-          href={view.image}
+          href={optimizedImage(view.image)}
+          onError={onImageError}
           x="0"
           y="0"
           width="100"
@@ -439,19 +444,11 @@ export function BubbleCanvas({
                   view={node.view}
                   r={node.r}
                   failed={Boolean(failed[node.view.id])}
-                />
-              </div>
-              {node.view.image && !failed[node.view.id] ? (
-                <img
-                  src={node.view.image}
-                  alt=""
-                  decoding="async"
-                  className="hidden"
-                  onError={() =>
+                  onImageError={() =>
                     setFailed((prev) => ({ ...prev, [node.view.id]: true }))
                   }
                 />
-              ) : null}
+              </div>
             </div>
           );
         })
