@@ -245,14 +245,12 @@ export default function App() {
       <header className="relative z-30 border-b border-lime-900/10 bg-[#DCEBC7] px-3 pb-2 pt-2">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2.5">
-            <img src="/icons/logo-sayur-online.png" alt="Logo Sayur Online" className="h-[42px] w-auto shrink-0 object-contain" draggable={false} />
+            <img src="/icons/logo-sayur-online.png" alt="Logo Sayur Online" className="h-[64px] w-auto shrink-0 object-contain" draggable={false} />
             <div className="min-w-0">
-              <h1 className="truncate text-base font-bold leading-tight text-lime-950">
-                Sayur Online
-              </h1>
-              <p className="flex items-center gap-1 truncate text-[11px] font-medium text-lime-800">
-                <Icon3D name="kalender" size={18} className="rounded-md border-0 bg-transparent shadow-none" />
-                <span className="truncate">Pontianak · {today}</span>
+              <h1 className="sr-only">Sayur Online</h1>
+              <p className="flex items-center gap-1 text-[11px] font-medium leading-tight text-lime-800">
+                <Icon3D name="kalender" size={18} className="shrink-0 rounded-md border-0 bg-transparent shadow-none" />
+                <span>Pontianak · {today}</span>
               </p>
             </div>
           </div>
