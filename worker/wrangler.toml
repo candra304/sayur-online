@@ -1,0 +1,24 @@
+name = "sayur-online-desk"
+main = "src/index.ts"
+compatibility_date = "2025-12-01"
+
+# Database Cloudflare D1 (SQLite)
+# Ganti database_id setelah membuat database D1 via dashboard/CLI Cloudflare.
+[[d1_databases]]
+binding = "DB"
+database_name = "sayur-online"
+database_id = "GANTI_DENGAN_DATABASE_ID_D1"
+
+# Binding Workers AI untuk pemrosesan request order & balasan chat WA.
+# Jika binding/model gagal atau belum aktif, Worker otomatis fallback ke aturan lokal.
+[ai]
+binding = "AI"
+
+# Variabel non-rahasia saja. Secret WAJIB dipasang lewat Cloudflare Secrets:
+# ADMIN_TOKEN, WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_VERIFY_TOKEN, SESSION_SECRET
+[vars]
+ALLOWED_ORIGIN = "http://localhost:5173"
+AI_MODEL = "@cf/meta/llama-3.1-8b-instruct"
+ALLOW_DEV_OTP = "false"
+OTP_TEMPLATE_NAME = "otp_login_flamboyan"
+OTP_TEMPLATE_LANG = "id"

@@ -1,0 +1,153 @@
+@import "tailwindcss";
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background-color: #dcebc7;
+  color: #1a2e05;
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    "Helvetica Neue",
+    Arial,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* Panel solid tenang tanpa backdrop-blur berat. */
+.glass-panel {
+  background-color: #ffffff;
+  border: 1px solid rgb(26 46 5 / 0.1);
+  border-radius: 1rem;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.08);
+}
+
+/* Tombol aksen lime tunggal untuk aksi utama. */
+.lime-btn {
+  background-color: #84cc16;
+  color: #1a2e05;
+  font-weight: 600;
+  border-radius: 0.75rem;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+}
+
+.lime-btn:active {
+  transform: scale(0.97);
+  background-color: #76b813;
+}
+
+/* Ikon 3D keranjang (biru pucat -> hijau sage/lime lembut) & login hijau kalem tanpa silau. */
+.icon-lime-strong {
+  filter: hue-rotate(-115deg) saturate(1.1) brightness(0.86) contrast(0.98);
+}
+
+.icon-green-vivid {
+  filter: saturate(0.95) contrast(0.96) brightness(0.88);
+}
+
+/* Transisi pop/sheet masuk: fade + geser kecil, tanpa overshoot. */
+@keyframes pop-spring {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.pop-spring {
+  animation: pop-spring 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Feedback tap ringan hanya transform + opacity, tanpa glow/shine sweep. */
+.tap-bubble {
+  position: relative;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tap-bubble.is-tapped {
+  transform: scale(0.96);
+}
+
+.tap-row {
+  position: relative;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease;
+}
+
+.tap-row.is-tapped {
+  transform: scale(0.985);
+  background-color: rgb(132 204 22 / 0.14);
+}
+
+/* Toggle datar tenang (Bubble | List) dengan satu aksen lime. */
+.toggle-glass {
+  background-color: #ffffff;
+  border: 1px solid rgb(26 46 5 / 0.12);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.06);
+}
+
+.toggle-pill-active {
+  background-color: #84cc16;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+/* Dropdown kategori: fade + geser kecil tanpa scale bounce. */
+@keyframes dropdown-spring {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.dropdown-spring {
+  animation: dropdown-spring 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pop-spring,
+  .dropdown-spring {
+    animation: none !important;
+  }
+  .tap-bubble,
+  .tap-row,
+  .toggle-pill-active,
+  .lime-btn {
+    transition: none !important;
+  }
+}
+
+/* Cetak/Unduh struk online saja tanpa elemen header/kanvas/tombol. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-receipt-area,
+  .print-receipt-area * {
+    visibility: visible;
+  }
+  .print-receipt-area {
+    position: fixed;
+    inset: 0;
+    background: #ffffff !important;
+    padding: 1.5rem !important;
+    overflow: visible !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
