@@ -1,4 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import {
+  changeAccountPassword,
+  importProfilePhoto,
+  updateAccountProfile,
+  type AccountProfile,
+} from "./account";
 import { formatRupiah } from "./data";
 import type { AuthSession, ReceiptRecord } from "./types";
 import { formatQtyNumber, Icon3D } from "./ui";
@@ -191,26 +197,114 @@ export function LoginPop({
   );
 }
 
-/** Pop akun: tampilkan nomor tersamar, riwayat pesanan/struk, dan tombol Keluar. */
+/** Pop akun: foto profil, edit nama, ganti password, riwayat struk, Keluar. */
 export function AccountPop({
   session,
+  profile,
   receipts,
   onClose,
+  onProfileChange,
   onOpenReceipt,
   onLogout,
 }: {
   session: AuthSession;
+  profile: AccountProfile;
   receipts: ReceiptRecord[];
   onClose: () => void;
+  onProfileChange: (profile: AccountProfile) => void;
   onOpenReceipt: (receipt: ReceiptRecord) => void;
   onLogout: () => void;
 }) {
+  const [displayName, setDisplayName] = useState(profile.displayName);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const hasPassword = Boolean(profile.passwordHash || profile.passwordUpdatedAt);
+  const isPreview = session.mode === "preview";
+
+  const keepVisible = (event: React.FocusEvent<HTMLInputElement>) => {
+    const target = event.currentTarget;
+    window.setTimeout(
+      () => target.scrollIntoView({ block: "center", behavior: "smooth" }),
+      250
+    );
+  };
+
+  const run = async (key: string, action: () => Promise<string>) => {
+    setBusy(key);
+    setError("");
+    setNotice("");
+    try {
+      setNotice(await action());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal menyimpan akun.");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const handlePhoto = async (file: File | undefined) => {
+    if (!file) return;
+    await run("photo", async () => {
+      const photoDataUrl = await importProfilePhoto(file);
+      onProfileChange(await updateAccountProfile(session, { photoDataUrl }));
+      return isPreview
+        ? "Foto profil tersimpan di perangkat ini (simulasi, belum ke Desk)."
+        : "Foto profil tersimpan.";
+    });
+  };
+
+  const handleRemovePhoto = () =>
+    run("photo", async () => {
+      onProfileChange(await updateAccountProfile(session, { photoDataUrl: "" }));
+      return "Foto profil dihapus.";
+    });
+
+  const handleSaveName = () =>
+    run("name", async () => {
+      const name = displayName.trim();
+      if (!name) throw new Error("Nama tidak boleh kosong.");
+      const saved = await updateAccountProfile(session, { displayName: name });
+      onProfileChange(saved);
+      setDisplayName(saved.displayName);
+      return isPreview
+        ? "Nama tersimpan di perangkat ini (simulasi, belum ke Desk)."
+        : "Nama tersimpan.";
+    });
+
+  const handleChangePassword = () =>
+    run("password", async () => {
+      if (newPassword.length < 8) {
+        throw new Error("Password baru minimal 8 karakter.");
+      }
+      if (newPassword !== confirmPassword) {
+        throw new Error("Konfirmasi password tidak sama.");
+      }
+      onProfileChange(
+        await changeAccountPassword(session, currentPassword, newPassword)
+      );
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      return isPreview
+        ? "Password tersimpan sebagai hash lokal (simulasi, belum ke Desk)."
+        : "Password berhasil diganti.";
+    });
+
+  const inputClass =
+    "mt-1.5 h-11 w-full rounded-xl border border-lime-700/25 bg-white/90 px-3 text-sm font-semibold text-lime-950 outline-none placeholder:text-lime-700/50 focus:border-lime-600";
+
   return (
     <div
       className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center"
       role="dialog"
       aria-modal="true"
-      aria-label="Akun WhatsApp"
+      aria-label="Akun Saya"
     >
       <button
         type="button"
@@ -218,26 +312,210 @@ export function AccountPop({
         onClick={onClose}
         className="absolute inset-0 bg-lime-950/20"
       />
-      <div className="glass-panel pop-spring relative flex max-h-[86dvh] w-full flex-col sm:max-w-md">
+      <div className="glass-panel pop-spring relative flex max-h-[92dvh] w-full flex-col sm:max-w-md">
         <div className="flex shrink-0 items-center justify-between border-b border-lime-800/15 px-5 py-3">
-          <div className="min-w-0">
-            <h2 className="text-base font-extrabold text-lime-950">Akun Saya</h2>
-            <p className="truncate text-xs font-bold text-lime-800">
-              {session.maskedWa}
-              {session.mode === "preview" ? " · Preview" : ""}
-            </p>
+          <div className="flex min-w-0 items-center gap-3">
+            {profile.photoDataUrl ? (
+              <img
+                src={profile.photoDataUrl}
+                alt="Foto profil"
+                width={44}
+                height={44}
+                className="h-11 w-11 shrink-0 rounded-full border border-lime-800/15 object-cover"
+              />
+            ) : (
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lime-200 text-sm font-extrabold text-lime-950">
+                {(profile.displayName.trim()[0] || "S").toUpperCase()}
+              </span>
+            )}
+            <div className="min-w-0">
+              <h2 className="truncate text-base font-extrabold text-lime-950">
+                {profile.displayName.trim() || "Akun Saya"}
+              </h2>
+              <p className="truncate text-xs font-bold text-lime-800">
+                {session.maskedWa}
+                {isPreview ? " · Preview" : ""}
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="lime-btn px-3 py-1.5 text-xs"
+            className="lime-btn shrink-0 px-3 py-1.5 text-xs"
           >
             Tutup
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-5 py-3">
-          <h3 className="text-xs font-extrabold uppercase tracking-wide text-lime-800">
+        <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4">
+          {isPreview ? (
+            <p className="rounded-xl border border-lime-700/25 bg-lime-100/80 px-3 py-2.5 text-[11px] font-bold leading-relaxed text-lime-950">
+              Mode simulasi: foto, nama, dan password tersimpan lokal di
+              perangkat ini, belum tersambung API Desk.
+            </p>
+          ) : null}
+
+          <section aria-label="Foto profil" className="mt-4 flex items-center gap-3">
+            {profile.photoDataUrl ? (
+              <img
+                src={profile.photoDataUrl}
+                alt="Foto profil"
+                width={72}
+                height={72}
+                className="h-[72px] w-[72px] shrink-0 rounded-full border border-lime-800/15 object-cover"
+              />
+            ) : (
+              <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full bg-lime-200 text-2xl font-extrabold text-lime-950">
+                {(profile.displayName.trim()[0] || "S").toUpperCase()}
+              </span>
+            )}
+            <div className="min-w-0 flex-1">
+              <h3 className="text-xs font-extrabold uppercase tracking-wide text-lime-800">
+                Foto Profil
+              </h3>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={busy !== ""}
+                  onClick={() => fileRef.current?.click()}
+                  className="rounded-xl bg-lime-700 px-3 py-2 text-xs font-bold text-white active:bg-lime-800 disabled:opacity-60"
+                >
+                  {busy === "photo" ? "Memproses..." : "Import Foto"}
+                </button>
+                {profile.photoDataUrl ? (
+                  <button
+                    type="button"
+                    disabled={busy !== ""}
+                    onClick={handleRemovePhoto}
+                    className="rounded-xl border border-red-600/35 bg-red-50 px-3 py-2 text-xs font-bold text-red-700 active:bg-red-100 disabled:opacity-60"
+                  >
+                    Hapus Foto
+                  </button>
+                ) : null}
+              </div>
+              <p className="mt-1.5 text-[11px] font-medium text-lime-700">
+                Dari galeri, otomatis dipotong persegi dan dikecilkan.
+              </p>
+            </div>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              aria-label="Pilih foto profil dari galeri"
+              onChange={(event) => {
+                void handlePhoto(event.target.files?.[0]);
+                event.target.value = "";
+              }}
+            />
+          </section>
+
+          <section aria-label="Edit nama" className="mt-5">
+            <label className="block text-xs font-bold text-lime-900">
+              Nama
+              <input
+                type="text"
+                value={displayName}
+                maxLength={40}
+                autoComplete="name"
+                onFocus={keepVisible}
+                onChange={(event) => setDisplayName(event.target.value)}
+                placeholder="Nama Anda"
+                className={inputClass}
+              />
+            </label>
+            <button
+              type="button"
+              disabled={busy !== ""}
+              onClick={handleSaveName}
+              className="mt-2 w-full rounded-xl bg-lime-700 px-4 py-2.5 text-sm font-bold text-white active:bg-lime-800 disabled:opacity-60"
+            >
+              {busy === "name" ? "Menyimpan..." : "Simpan Nama"}
+            </button>
+          </section>
+
+          <section aria-label="Ganti password" className="mt-5">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-xs font-extrabold uppercase tracking-wide text-lime-800">
+                {hasPassword ? "Ganti Password" : "Buat Password"}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowPassword((show) => !show)}
+                className="text-xs font-bold text-lime-800 underline underline-offset-2"
+              >
+                {showPassword ? "Sembunyikan" : "Lihat"}
+              </button>
+            </div>
+            {hasPassword ? (
+              <label className="mt-2 block text-xs font-bold text-lime-900">
+                Password saat ini
+                <input
+                  type={showPassword ? "text" : "password"}
+                  value={currentPassword}
+                  autoComplete="current-password"
+                  onFocus={keepVisible}
+                  onChange={(event) => setCurrentPassword(event.target.value)}
+                  placeholder="Password saat ini"
+                  className={inputClass}
+                />
+              </label>
+            ) : (
+              <p className="mt-1.5 text-[11px] font-medium leading-relaxed text-lime-700">
+                Akun masuk lewat OTP WA dan belum punya password. Buat password
+                baru di bawah ini.
+              </p>
+            )}
+            <label className="mt-3 block text-xs font-bold text-lime-900">
+              Password baru
+              <input
+                type={showPassword ? "text" : "password"}
+                value={newPassword}
+                autoComplete="new-password"
+                onFocus={keepVisible}
+                onChange={(event) => setNewPassword(event.target.value)}
+                placeholder="Minimal 8 karakter"
+                className={inputClass}
+              />
+            </label>
+            <label className="mt-3 block text-xs font-bold text-lime-900">
+              Konfirmasi password baru
+              <input
+                type={showPassword ? "text" : "password"}
+                value={confirmPassword}
+                autoComplete="new-password"
+                onFocus={keepVisible}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+                placeholder="Ulangi password baru"
+                className={inputClass}
+              />
+            </label>
+            <button
+              type="button"
+              disabled={busy !== ""}
+              onClick={handleChangePassword}
+              className="mt-2 w-full rounded-xl bg-lime-700 px-4 py-2.5 text-sm font-bold text-white active:bg-lime-800 disabled:opacity-60"
+            >
+              {busy === "password"
+                ? "Menyimpan..."
+                : hasPassword
+                  ? "Ganti Password"
+                  : "Buat Password"}
+            </button>
+          </section>
+
+          {error ? (
+            <p className="mt-4 rounded-xl border border-red-600/30 bg-red-50 px-3 py-2 text-xs font-bold text-red-700">
+              {error}
+            </p>
+          ) : null}
+          {notice ? (
+            <p className="mt-4 rounded-xl border border-lime-700/25 bg-lime-100/80 px-3 py-2 text-xs font-bold text-lime-950">
+              {notice}
+            </p>
+          ) : null}
+
+          <h3 className="mt-6 text-xs font-extrabold uppercase tracking-wide text-lime-800">
             Riwayat Struk ({receipts.length})
           </h3>
           {receipts.length === 0 ? (
@@ -245,7 +523,7 @@ export function AccountPop({
               Belum ada riwayat pesanan untuk nomor ini.
             </p>
           ) : (
-            <ul className="mt-2 space-y-2.5">
+            <ul className="mt-2 space-y-2.5 pb-2">
               {receipts.map((r) => (
                 <li key={r.receipt_no}>
                   <button

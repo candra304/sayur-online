@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AccountPop, LoginPop, ReceiptScreen } from "./AuthPanels";
+import { loadAccountProfile, type AccountProfile } from "./account";
 import { BubbleCanvas, BubbleDefs } from "./Bubble";
 import { CartPanel, CheckoutPanel, DetailPop } from "./Panels";
 import {
@@ -64,6 +65,10 @@ export default function App() {
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [session, setSession] = useState<AuthSession | null>(() => loadSession());
+  const [profile, setProfile] = useState<AccountProfile | null>(() => {
+    const s = loadSession();
+    return s ? loadAccountProfile(s.waNumber) : null;
+  });
   const [loginOpen, setLoginOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [pendingCheckout, setPendingCheckout] = useState(false);
@@ -169,6 +174,7 @@ export default function App() {
 
   const handleLoginSuccess = (nextSession: AuthSession) => {
     setSession(nextSession);
+    setProfile(loadAccountProfile(nextSession.waNumber));
     saveSession(nextSession);
     setReceipts(loadReceiptsForWa(nextSession.waNumber));
     setLoginOpen(false);
@@ -180,6 +186,7 @@ export default function App() {
 
   const handleLogout = () => {
     setSession(null);
+    setProfile(null);
     saveSession(null);
     setReceipts([]);
     setAccountOpen(false);
@@ -270,15 +277,29 @@ export default function App() {
             <button
               type="button"
               onClick={() => (session ? setAccountOpen(true) : setLoginOpen(true))}
-              className="inline-flex min-h-[46px] max-w-[144px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-lime-900/12 bg-[#E6EFE0] px-3 py-2 text-[12px] font-semibold text-lime-950 active:bg-lime-200/70"
+              className="inline-flex min-h-[46px] max-w-[160px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-lime-900/12 bg-[#E6EFE0] px-3 py-2 text-[12px] font-semibold text-lime-950 active:bg-lime-200/70"
             >
-              <Icon3D
-                name="aman"
-                size={28}
-                className="rounded-lg border-0 bg-transparent shadow-none"
-                imgClassName="icon-green-vivid"
-              />
-              <span className="truncate">{session ? session.maskedWa : "Masuk"}</span>
+              {session && profile?.photoDataUrl ? (
+                <img
+                  src={profile.photoDataUrl}
+                  alt="Foto profil"
+                  width={32}
+                  height={32}
+                  className="h-8 w-8 shrink-0 rounded-full border border-lime-900/15 object-cover"
+                />
+              ) : (
+                <Icon3D
+                  name="aman"
+                  size={28}
+                  className="rounded-lg border-0 bg-transparent shadow-none"
+                  imgClassName="icon-green-vivid"
+                />
+              )}
+              <span className="truncate">
+                {session
+                  ? profile?.displayName.trim() || session.maskedWa
+                  : "Masuk"}
+              </span>
             </button>
             <button
               type="button"
@@ -533,10 +554,12 @@ export default function App() {
           onSuccess={handleLoginSuccess}
         />
       )}
-      {accountOpen && session && (
+      {accountOpen && session && profile && (
         <AccountPop
           session={session}
+          profile={profile}
           receipts={receipts}
+          onProfileChange={setProfile}
           onClose={() => setAccountOpen(false)}
           onOpenReceipt={(receipt) => {
             setAccountOpen(false);
