@@ -245,7 +245,7 @@ export default function App() {
       <header className="relative z-30 border-b border-lime-900/10 bg-[#DCEBC7] px-3 pb-2 pt-2">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2.5">
-            <Icon3D name="logo-sayur-online" alt="Logo Sayur Online" size={38} className="border-0 bg-transparent shadow-none" />
+            <img src="/icons/logo-sayur-online.png" alt="Logo Sayur Online" className="h-[42px] w-auto shrink-0 object-contain" draggable={false} />
             <div className="min-w-0">
               <h1 className="truncate text-base font-bold leading-tight text-lime-950">
                 Sayur Online
