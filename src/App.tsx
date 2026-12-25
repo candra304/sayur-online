@@ -259,15 +259,15 @@ export default function App() {
   });
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-[#DCEBC7] text-lime-950">
+    <div className="flex h-full flex-col overflow-hidden bg-[#f6f8f5] text-[#19271f]">
       <BubbleDefs />
-      <header className="relative z-30 border-b border-lime-900/10 bg-[#DCEBC7] px-3 pb-2 pt-2">
+      <header className="app-header relative z-30 px-4 pb-3 pt-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2.5">
             <img src={optimizedImage("/icons/logo-sayur-online.png")} alt="Logo Sayur Online" width={167} height={192} fetchPriority="high" decoding="async" className="h-[64px] w-auto shrink-0 object-contain" draggable={false} />
             <div className="min-w-0">
               <h1 className="sr-only">Sayur Online</h1>
-              <p className="flex items-center gap-1 text-[11px] font-medium leading-tight text-lime-800">
+              <p className="flex items-center gap-1 text-xs font-medium text-[#606f65]">
                 <Icon3D name="kalender" size={18} className="shrink-0 rounded-md border-0 bg-transparent shadow-none" />
                 <span>Pontianak · {today}</span>
               </p>
@@ -277,7 +277,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => (session ? setAccountOpen(true) : setLoginOpen(true))}
-              className="inline-flex min-h-[46px] max-w-[160px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-lime-900/12 bg-[#E6EFE0] px-3 py-2 text-[12px] font-semibold text-lime-950 active:bg-lime-200/70"
+              className="account-btn flex min-h-11 max-w-40 items-center gap-1.5 px-3 text-[13px] font-semibold"
             >
               {session && profile?.photoDataUrl ? (
                 <img
@@ -305,7 +305,7 @@ export default function App() {
               type="button"
               aria-label="Buka Keranjang"
               onClick={() => setCartOpen(true)}
-              className="relative inline-flex min-h-[46px] min-w-[46px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-lime-900/12 bg-[#E6EFE0] px-2 py-1.5 text-[12px] font-semibold text-lime-900 active:bg-lime-200/70"
+              className="relative flex min-h-11 items-center gap-1.5 rounded-xl border border-[#dbe3dc] bg-white px-2"
             >
               <img
                 src={optimizedImage("/icons/keranjang-oren.png")}
@@ -319,7 +319,7 @@ export default function App() {
               />
               <span className="hidden min-[440px]:inline">Keranjang</span>
               {cart.length > 0 ? (
-                <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-lime-700 px-1 text-[10px] font-semibold tabular-nums text-white">
+                <span className="cart-badge">
                   {cart.length}
                 </span>
               ) : null}
@@ -334,14 +334,14 @@ export default function App() {
               aria-haspopup="listbox"
               aria-expanded={catMenuOpen}
               onClick={() => setCatMenuOpen((open) => !open)}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-lime-900/15 bg-white px-3 text-[11px] font-semibold text-lime-950 shadow-sm active:bg-lime-50"
+              className="flex min-h-11 items-center gap-1.5 rounded-xl border border-[#dbe3dc] bg-white px-3 text-xs font-semibold text-[#19271f] shadow-sm"
             >
               <span>
                 Kategori: {category === "semua" ? "Semua" : CATEGORY_LABELS[category]}
               </span>
               <svg
                 viewBox="0 0 16 16"
-                className={`h-3.5 w-3.5 shrink-0 text-lime-800 transition-transform duration-150 ${
+                className={`h-3.5 w-3.5 shrink-0 text-[#606f65] transition-transform duration-150 ${
                   catMenuOpen ? "rotate-180" : ""
                 }`}
                 fill="none"
@@ -359,7 +359,7 @@ export default function App() {
               <ul
                 role="listbox"
                 aria-label="Pilih kategori"
-                className="dropdown-spring absolute left-0 top-[calc(100%+6px)] z-40 w-44 overflow-hidden rounded-xl border border-lime-900/12 bg-white p-1 shadow-[0_8px_20px_rgba(0,0,0,0.08)]"
+                className="dropdown-spring absolute left-0 top-[calc(100%+6px)] z-40 w-48 rounded-2xl border border-[#dbe3dc] bg-white p-1 shadow-[0_12px_32px_rgba(25,39,31,0.12)]"
               >
                 {CATEGORY_FILTERS.map((key) => {
                   const active = category === key;
@@ -371,15 +371,15 @@ export default function App() {
                           setCategory(key);
                           setCatMenuOpen(false);
                         }}
-                        className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors ${
+                        className={`flex w-full items-center justify-between rounded-[10px] px-3 py-2.5 text-left text-[13px] font-semibold transition-colors ${
                           active
-                            ? "bg-lime-500/20 font-semibold text-lime-950"
-                            : "text-lime-900 hover:bg-lime-50"
+                            ? "bg-[#e7f2e9] text-[#175538]"
+                            : "text-[#19271f] hover:bg-[#f6f8f5]"
                         }`}
                       >
                         <span>{key === "semua" ? "Semua" : CATEGORY_LABELS[key]}</span>
                         {active ? (
-                          <span className="h-2 w-2 rounded-full bg-lime-700" aria-hidden="true" />
+                          <span className="h-2 w-2 rounded-full bg-[#175538]" aria-hidden="true" />
                         ) : null}
                       </button>
                     </li>
@@ -400,12 +400,12 @@ export default function App() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Cari item"
-              className="h-10 w-full min-w-0 rounded-xl border border-lime-900/15 bg-white pl-8 pr-3 text-[12px] text-lime-950 outline-none placeholder:text-lime-700/60 focus:border-lime-600"
+              className="search-field h-11 w-full min-w-0 pl-9 pr-3 text-sm"
             />
           </label>
         </div>
 
-        <div className="mt-1.5 flex w-full items-center gap-1.5">
+        <div className="mt-2 flex w-full gap-2">
           {STATUS_FILTERS.map((key) => (
             <button
               key={key}
@@ -430,9 +430,9 @@ export default function App() {
         {mode === "bubble" ? (
           <BubbleCanvas items={filtered} onOpen={setDetailId} />
         ) : (
-          <ul className="absolute inset-0 divide-y divide-lime-900/10 overflow-y-auto bg-white">
+          <ul className="absolute inset-0 divide-y divide-[#dbe3dc] overflow-y-auto list-surface">
             {listRows.length === 0 ? (
-              <li className="px-4 py-8 text-center text-sm font-medium text-lime-800">
+              <li className="empty-state text-sm">
                 Tidak ada item yang cocok dengan pencarian atau filter.
               </li>
             ) : (
@@ -441,21 +441,21 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => openListRow(view.id)}
-                    className={`tap-row flex w-full items-center gap-3 px-4 py-3 text-left ${
+                    className={`tap-row flex w-full items-center gap-3 px-4 py-3.5 text-left ${
                       tappedRowId === view.id ? "is-tapped" : ""
                     }`}
                   >
                     <ItemThumb view={view} className="h-11 w-11 text-sm" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-lime-950">
+                      <span className="block truncate text-[15px] font-semibold text-[#19271f]">
                         {view.name}
                       </span>
-                      <span className="block truncate text-[11px] font-medium tabular-nums text-lime-800">
+                      <span className="block truncate text-xs tabular-nums text-[#606f65]">
                         {CATEGORY_LABELS[view.category]} · {formatPriceUnit(view.price, view.unit)}
                       </span>
                     </span>
                     <span
-                      className={`shrink-0 text-right text-xs font-semibold tabular-nums ${STATUS[view.status].diffTextClass}`}
+                      className={`shrink-0 text-right text-[13px] font-semibold price-diff ${STATUS[view.status].diffTextClass}`}
                     >
                       {formatChange(view)}
                     </span>
@@ -467,11 +467,11 @@ export default function App() {
         )}
       </main>
 
-      <div className="flex shrink-0 justify-center px-3 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2">
+      <div className="flex shrink-0 justify-center bg-[#f6f8f5] px-4 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2">
         <div
           role="group"
           aria-label="Mode tampilan"
-          className="toggle-glass relative grid w-48 grid-cols-2 rounded-full p-1"
+          className="toggle-glass relative grid w-52 grid-cols-2 rounded-full p-1"
         >
           <div
             aria-hidden="true"
@@ -484,8 +484,8 @@ export default function App() {
             type="button"
             aria-pressed={mode === "bubble"}
             onClick={() => setMode("bubble")}
-            className={`relative z-10 rounded-full py-1.5 text-xs font-semibold ${
-              mode === "bubble" ? "text-lime-950" : "text-lime-800"
+            className={`relative z-10 min-h-10 rounded-full text-[13px] font-semibold ${
+              mode === "bubble" ? "text-white" : "text-[#606f65]"
             }`}
           >
             Bubble
@@ -494,8 +494,8 @@ export default function App() {
             type="button"
             aria-pressed={mode === "list"}
             onClick={() => setMode("list")}
-            className={`relative z-10 rounded-full py-1.5 text-xs font-semibold ${
-              mode === "list" ? "text-lime-950" : "text-lime-800"
+            className={`relative z-10 min-h-10 rounded-full text-[13px] font-semibold ${
+              mode === "list" ? "text-white" : "text-[#606f65]"
             }`}
           >
             List
