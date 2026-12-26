@@ -1,0 +1,22 @@
+{
+  "name": "notif-gopay-sayur",
+  "version": "1.0.0",
+  "main": "index.ts",
+  "dependencies": {
+    "expo": "~58.1.1",
+    "expo-status-bar": "~58.0.5",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-safe-area-context": "~5.11.1"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "typescript": "~6.0.3",
+    "babel-preset-expo": "~58.0.32"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build:apk": "./build-apk.sh"
+  },
+  "private": true
+}
