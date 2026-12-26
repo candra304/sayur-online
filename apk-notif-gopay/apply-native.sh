@@ -12,6 +12,13 @@ svc = '''    <service android:name=".GoPayListenerService" android:label="Notif 
       <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
     </service>
 '''
+kabar = '''    <service android:name=".KabarService" android:exported="false" android:foregroundServiceType="dataSync" />
+    <receiver android:name=".BootReceiver" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
+    </receiver>
+'''
+if 'KabarService' not in t:
+    t = t.replace('</application>', kabar + '  </application>')
 if 'GoPayListenerService' not in t:
     t = t.replace('</application>', svc + '  </application>')
     m.write_text(t)

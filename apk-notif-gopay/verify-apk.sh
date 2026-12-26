@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Verifikasi APK — langkah WAJIB sebelum kirim APK ke HP / Play Store.
-# Usage: ./verify-apk.sh [path-apk]   (default: hasil/notif-gopay-sayur-v1.0.0.apk)
+# Usage: ./verify-apk.sh [path-apk]   (default: hasil/notif-gopay-sayur-v1.1.0.apk)
 # Cek: aapt2 badging, apksigner verify (+ sertifikat penandatangan),
 #      dexdump (modul kunci harus ada — bukti R8 tidak membuangnya),
 #      isi APK (dex/.so/bundle).
 set -euo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-APK="${1:-$PROJECT_DIR/hasil/notif-gopay-sayur-v1.0.0.apk}"
+APK="${1:-$PROJECT_DIR/hasil/notif-gopay-sayur-v1.1.0.apk}"
 BT="${ANDROID_HOME:-$HOME/Android/sdk}/build-tools/36.0.0"
 [ -d "$BT" ] || BT="$(ls -d "${ANDROID_HOME:-$HOME/Android/sdk}"/build-tools/*/ 2>/dev/null | sort -V | tail -1)"
 BT="${BT%/}"
@@ -28,7 +28,7 @@ FAIL=0
 echo "=== aapt2 dump badging ==="
 BADGING="$("$BT/aapt2" dump badging "$APK")" || FAIL=1
 echo "$BADGING" | grep -E "^package:|^sdkVersion:|^targetSdkVersion:|^application-label:|^launchable-activity:" || FAIL=1
-echo "$BADGING" | grep -q "package: name='com.candra.notifgopay' versionCode='1' versionName='1.0.0'" || { echo "FAIL: package/versionCode/versionName bukan com.candra.notifgopay / 1 / 1.0.0"; FAIL=1; }
+echo "$BADGING" | grep -q "package: name='com.candra.notifgopay' versionCode='2' versionName='1.1.0'" || { echo "FAIL: package/versionCode/versionName bukan com.candra.notifgopay / 2 / 1.1.0"; FAIL=1; }
 echo "$BADGING" | grep -q "^application-label:'Notif GoPay Sayur'" || { echo "FAIL: application-label bukan Notif GoPay Sayur"; FAIL=1; }
 
 echo "=== apksigner verify ==="

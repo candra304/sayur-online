@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { NativeModules, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { NativeModules, PermissionsAndroid, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 
 const M = NativeModules.NotifGoPay as {
   isListenerEnabled(): Promise<boolean>;
   openListenerSettings(): void;
-  getConfig(): Promise<{ endpoint: string; log: string }>;
+  getConfig(): Promise<{ endpoint: string; log: string; receiver?: boolean }>;
+  setReceiver(on: boolean): Promise<boolean>;
   setConfig(endpoint: string, token: string): Promise<boolean>;
   sendTest(endpoint: string, token: string): Promise<string>;
 } | undefined;
@@ -18,6 +19,7 @@ export default function App() {
   const [token, setToken] = useState('');
   const [log, setLog] = useState('Belum ada catatan.');
   const [msg, setMsg] = useState('');
+  const [receiver, setReceiver] = useState(false);
 
   const refresh = useCallback(async (initial = false) => {
     if (!M) { setMsg('Modul native tidak ada. Ini bukan APK hasil build.'); return; }
@@ -25,6 +27,7 @@ export default function App() {
     const c = await M.getConfig();
     if (initial && c.endpoint) setEndpoint(c.endpoint);
     setLog(c.log || 'Belum ada catatan.');
+    setReceiver(!!c.receiver);
   }, []);
 
   useEffect(() => { refresh(true); const t = setInterval(refresh, 4000); return () => clearInterval(t); }, [refresh]);
@@ -33,6 +36,14 @@ export default function App() {
     if (!M) return;
     try { setMsg(await M.setConfig(endpoint.trim(), token.trim()) ? 'Endpoint dan token tersimpan (token terenkripsi di HP ini).' : 'Gunakan endpoint HTTPS tanpa kredensial, query, atau fragmen.'); }
     catch { setMsg('Konfigurasi gagal diterapkan.'); }
+  };
+  const toggleReceiver = async () => {
+    if (!M) return;
+    const on = !receiver;
+    if (on && Platform.OS === 'android' && Platform.Version >= 33)
+      await PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS');
+    try { setReceiver(await M.setReceiver(on)); setMsg(on ? 'Mode penerima nyala. HP ini akan bunyi tiap ada pembayaran masuk.' : 'Mode penerima mati.'); }
+    catch { setMsg('Mode penerima gagal diubah.'); }
   };
   const test = async () => {
     setMsg('Mengirim tes…');
@@ -62,15 +73,23 @@ export default function App() {
 
       <Text style={s.label}>Alamat endpoint web</Text>
       <TextInput style={s.input} value={endpoint} onChangeText={setEndpoint} autoCapitalize="none" keyboardType="url" />
-      <Text style={s.label}>Token web (tersimpan terenkripsi di HP ini, terikat endpoint di atas)</Text>
+      <Text style={s.label}>Token/kode akses (tersimpan terenkripsi di HP ini, terikat endpoint di atas)</Text>
       <TextInput style={s.input} value={token} onChangeText={setToken} autoCapitalize="none" secureTextEntry />
       <Pressable style={s.btn} onPress={save}><Text style={s.btnText}>Simpan</Text></Pressable>
       <Pressable style={[s.btn, s.btn2]} onPress={test}><Text style={s.btnText}>Kirim Tes ke Web</Text></Pressable>
+
+      <View style={[s.card, receiver ? s.ok : s.warn]}>
+        <Text style={s.cardTitle}>{receiver ? 'Penerima kabar: NYALA' : 'Penerima kabar: mati'}</Text>
+        <Text style={s.body}>Nyalakan di HP mana pun yang mau bunyi tiap ada pembayaran masuk, tidak perlu ada GoPay Merchant di HP ini. Sensornya cukup satu HP yang ada GoPay Merchant-nya. Isi token/kode akses di atas lalu Simpan dulu.</Text>
+        <Pressable style={s.btn} onPress={toggleReceiver}>
+          <Text style={s.btnText}>{receiver ? 'Matikan penerima kabar' : 'Terima kabar pembayaran di HP ini'}</Text>
+        </Pressable>
+      </View>
       {!!msg && <Text style={s.msg}>{msg}</Text>}
 
       <Text style={s.label}>Catatan terakhir</Text>
       <View style={s.card}><Text style={s.mono}>{log}</Text></View>
-      <Text style={s.small}>Versi 1.0.0 · Belum terbukti otomatis sebelum dites pembayaran asli di HP ini.</Text>
+      <Text style={s.small}>Versi 1.1.0 · Belum terbukti otomatis sebelum dites pembayaran asli di HP ini.</Text>
     </ScrollView>
   );
 }

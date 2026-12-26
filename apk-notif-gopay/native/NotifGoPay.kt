@@ -2,7 +2,16 @@ package com.candra.notifgopay
 
 import android.content.ComponentName
 import android.content.Context
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.IBinder
 import android.provider.Settings
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -158,12 +167,20 @@ class NotifGoPayModule(private val ctx: ReactApplicationContext) : ReactContextB
       putString("endpoint", pr.getString("endpoint", "") ?: "")
 
       putString("log", pr.getString("log", "") ?: "")
+      putBoolean("receiver", pr.getBoolean("receiver_on", false))
     })
   }
   @ReactMethod fun setConfig(endpoint: String, token: String, p: Promise) {
     if (!NotifStore.validEndpoint(endpoint)) { p.resolve(false); return }
     NotifStore.configure(ctx, endpoint, token)
     p.resolve(true)
+  }
+  @ReactMethod fun setReceiver(on: Boolean, p: Promise) {
+    NotifStore.prefs(ctx).edit().putBoolean("receiver_on", on).apply()
+    val i = Intent(ctx, KabarService::class.java)
+    if (on) { if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i) }
+    else ctx.stopService(i)
+    p.resolve(on)
   }
   @ReactMethod fun sendTest(endpoint: String, token: String, p: Promise) {
     val payload = JSONObject().put("sumber", "notif-gopay-sayur").put("tes", true)
@@ -176,4 +193,82 @@ class NotifGoPayModule(private val ctx: ReactApplicationContext) : ReactContextB
 class NotifGoPayPackage : ReactPackage {
   override fun createNativeModules(c: RAC): List<NativeModule> = listOf(NotifGoPayModule(c))
   override fun createViewManagers(c: RAC): List<ViewManager<*, *>> = emptyList()
+}
+
+class KabarService : Service() {
+  @Volatile private var jalan = false
+  override fun onBind(intent: Intent?): IBinder? = null
+  override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    buatChannel()
+    val buka = PendingIntent.getActivity(this, 0,
+      Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+    val n = Notification.Builder(this, "kabar")
+      .setSmallIcon(android.R.drawable.ic_dialog_info)
+      .setContentTitle("Notif GoPay Sayur")
+      .setContentText("Menunggu kabar pembayaran")
+      .setContentIntent(buka).setOngoing(true).build()
+    if (Build.VERSION.SDK_INT >= 29)
+      startForeground(7, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+    else startForeground(7, n)
+    if (!jalan) { jalan = true; thread { loop() } }
+    return START_STICKY
+  }
+  override fun onDestroy() { jalan = false; super.onDestroy() }
+  private fun buatChannel() {
+    if (Build.VERSION.SDK_INT < 26) return
+    val nm = getSystemService(NotificationManager::class.java)
+    nm.createNotificationChannel(NotificationChannel("kabar", "Kabar pembayaran", NotificationManager.IMPORTANCE_LOW))
+    nm.createNotificationChannel(NotificationChannel("pembayaran", "Pembayaran masuk", NotificationManager.IMPORTANCE_HIGH))
+  }
+  private fun rupiah(v: Long) = "Rp" + java.text.NumberFormat.getInstance(Locale("id", "ID")).format(v)
+  private fun loop() {
+    while (jalan) {
+      try { cek() } catch (_: Exception) {}
+      try { Thread.sleep(20000) } catch (_: Exception) {}
+    }
+  }
+  private fun cek() {
+    val pr = NotifStore.prefs(this)
+    val endpoint = pr.getString("endpoint", "") ?: ""
+    val token = NotifStore.storedToken(this, endpoint)
+    if (!NotifStore.validEndpoint(endpoint) || token.isBlank()) return
+    val sejak = pr.getLong("kabar_last_id", 0)
+    val url = endpoint.replace("/api/notif-gopay", "/api/kabar") + "?sejak=" + sejak
+    val conn = URL(url).openConnection() as HttpURLConnection
+    try {
+      conn.instanceFollowRedirects = false
+      conn.connectTimeout = 10000; conn.readTimeout = 10000
+      conn.setRequestProperty("Authorization", "Bearer $token")
+      if (conn.responseCode != 200) return
+      val body = conn.inputStream.bufferedReader().readText()
+      val json = JSONObject(body)
+      val terakhir = json.optLong("terakhir", sejak)
+      val arr = json.optJSONArray("kabar")
+      if (arr != null) for (i in 0 until arr.length()) {
+        val k = arr.getJSONObject(i)
+        val nominal = k.optLong("nominal")
+        val kode = k.optString("kode")
+        val teks = if (k.optInt("cocok") == 1) "Pesanan $kode lunas, total " + rupiah(k.optLong("total"))
+          else "Belum cocok ke pesanan mana pun"
+        val buka = PendingIntent.getActivity(this, k.optInt("id"),
+          Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val notif = Notification.Builder(this, "pembayaran")
+          .setSmallIcon(android.R.drawable.ic_dialog_info)
+          .setContentTitle("Pembayaran masuk " + rupiah(nominal))
+          .setContentText(teks).setContentIntent(buka).setAutoCancel(true).build()
+        getSystemService(NotificationManager::class.java).notify(1000 + k.optInt("id"), notif)
+        NotifStore.log(this, "Kabar pembayaran nominal=$nominal kode=$kode")
+      }
+      if (terakhir > sejak) pr.edit().putLong("kabar_last_id", terakhir).apply()
+    } finally { conn.disconnect() }
+  }
+}
+
+class BootReceiver : BroadcastReceiver() {
+  override fun onReceive(c: Context, intent: Intent) {
+    if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+    if (!NotifStore.prefs(c).getBoolean("receiver_on", false)) return
+    val i = Intent(c, KabarService::class.java)
+    if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i) else c.startService(i)
+  }
 }
