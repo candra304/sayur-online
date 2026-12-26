@@ -210,3 +210,323 @@ body {
   }
   .no-print { display: none !important; }
 }
+/* Rombak visual Astra Sol 2026-12-26: hijau daun pekat + oranye wortel. */
+:root {
+  --canvas: #f3f0e6;
+  --surface: #fffdf7;
+  --track: #e9e4d7;
+  --leaf: #123f2b;
+  --leaf-hover: #1a5739;
+  --leaf-active: #0b3020;
+  --leaf-tint: #e0ebdc;
+  --carrot: #e2672f;
+  --ink: #18251d;
+  --muted: #59645b;
+  --line: #d7d8cc;
+  --border: 1px solid #cdd3c8;
+  --radius-control: 14px;
+  --radius-panel: 22px;
+  --shadow-panel: 0 14px 34px rgba(28, 44, 30, .13);
+  --shadow-hair: 0 2px 8px rgba(28, 44, 30, .07);
+  --focus-ring: 0 0 0 3px rgba(226, 103, 47, .35);
+}
+
+.app-header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 18px 16px 16px;
+  color: #fffdf5;
+  background: var(--leaf);
+  border-bottom: 5px solid var(--carrot);
+  box-shadow: 0 8px 22px rgba(18, 63, 43, .18);
+}
+
+.app-header::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 100% 0, rgba(255, 255, 255, .12), transparent 48%);
+}
+
+.app-header .brand-name,
+.app-header h1,
+.app-header p,
+.app-header span,
+.app-header label {
+  color: #fffdf5;
+}
+
+.app-header .brand-name {
+  font-family: Georgia, serif;
+  font-weight: 800;
+  letter-spacing: -.035em;
+}
+
+.app-header .account-btn,
+.app-header button:not(.quick-add),
+.app-header .search-field {
+  color: #173a28;
+  background: #fffdf5;
+  border: 1px solid rgba(255, 255, 255, .72);
+  border-radius: 14px;
+}
+
+.app-header .account-btn,
+.app-header button {
+  min-height: 44px;
+}
+
+.app-header .search-field {
+  min-height: 48px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .12);
+}
+
+.app-header .search-field input,
+.app-header input {
+  color: var(--ink);
+}
+
+.app-header .search-field input::placeholder,
+.app-header input::placeholder {
+  color: #69766c;
+}
+
+.app-header nav.category-strip {
+  gap: 8px;
+  padding: 12px 0 2px;
+}
+
+.app-header nav.category-strip button[aria-pressed] {
+  min-height: 44px;
+  padding-inline: 16px;
+  color: #f7f6ec;
+  background: rgba(255, 255, 255, .1);
+  border: 1px solid rgba(255, 255, 255, .3);
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.app-header nav.category-strip button[aria-pressed="true"] {
+  color: #173a28;
+  background: #f2a260;
+  border-color: #f2a260;
+}
+
+.catalog-toolbar {
+  padding: 18px 16px 12px;
+}
+
+.catalog-toolbar h2 {
+  color: var(--leaf);
+  font-size: clamp(1.35rem, 5vw, 1.8rem);
+  font-weight: 850;
+  letter-spacing: -.045em;
+}
+
+.toggle-glass {
+  padding: 4px;
+  background: #e2e6dc;
+  border: 1px solid #cbd4c9;
+  border-radius: 999px;
+}
+
+.toggle-glass button {
+  min-height: 44px;
+  border-radius: 999px;
+}
+
+.toggle-glass .toggle-pill-active {
+  color: #fffdf5;
+  background: var(--leaf);
+  box-shadow: 0 3px 8px rgba(18, 63, 43, .2);
+}
+
+.list-surface {
+  padding: 6px 12px 112px;
+  background: var(--canvas);
+}
+
+li.product-line {
+  margin: 8px 0;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid #e7e4d9;
+  border-radius: 18px;
+  box-shadow: var(--shadow-hair);
+}
+
+button.tap-row {
+  min-height: 72px;
+  color: var(--ink);
+  text-align: left;
+}
+
+.product-line h3,
+.product-line .product-name {
+  color: var(--ink);
+  font-weight: 750;
+}
+
+.product-line .price,
+.product-line [class*="price"] {
+  color: var(--carrot);
+  font-size: 1.15rem;
+  font-weight: 850;
+}
+
+.quick-add,
+.lime-btn {
+  min-width: 44px;
+  min-height: 44px;
+  color: #fffdf5;
+  background: var(--carrot);
+  border: 0;
+  border-radius: 14px;
+  font-weight: 850;
+  box-shadow: 0 4px 10px rgba(174, 73, 25, .2);
+}
+
+footer.cart-dock {
+  position: fixed;
+  z-index: 20;
+  right: 12px;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 12px 14px;
+  color: #fffdf5;
+  background: var(--leaf);
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 20px;
+  box-shadow: 0 12px 30px rgba(13, 44, 29, .3);
+}
+
+.cart-dock,
+.cart-dock * {
+  color: #fffdf5;
+}
+
+.pay-cta {
+  min-height: 48px;
+  padding: 0 18px;
+  color: #173a28;
+  background: #f2a260;
+  border: 0;
+  border-radius: 14px;
+  font-weight: 850;
+}
+
+.cart-badge {
+  color: #fffdf5;
+  background: var(--carrot);
+  border: 2px solid #fffdf5;
+}
+
+.glass-panel {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+}
+
+.icon-btn {
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--leaf);
+  background: var(--leaf-tint);
+  border: var(--border);
+  border-radius: 13px;
+}
+
+.empty-state {
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px dashed #c8d0c4;
+  border-radius: var(--radius-panel);
+}
+
+.tap-bubble {
+  border: 1px solid rgba(18, 63, 43, .12);
+  border-radius: 22px;
+  box-shadow: var(--shadow-panel);
+}
+
+:where(button, input, a, [role="button"]):focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+@media (max-width: 430px) {
+  .app-header {
+    padding: 14px 14px 12px;
+  }
+
+  .catalog-toolbar {
+    padding: 16px 14px 10px;
+  }
+
+  li.product-line {
+    padding: 10px;
+  }
+
+  footer.cart-dock {
+    right: 10px;
+    left: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  li.product-line,
+  .quick-add,
+  .pay-cta,
+  .icon-btn {
+    transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease;
+  }
+
+  li.product-line:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-panel);
+  }
+
+  .quick-add:hover,
+  .pay-cta:hover {
+    transform: translateY(-1px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.category-strip {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.category-strip::-webkit-scrollbar {
+  display: none;
+}
+.app-header button span { color: inherit; }
+.app-header nav.category-strip button span { color: inherit; }
+
