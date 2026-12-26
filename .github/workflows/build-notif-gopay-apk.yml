@@ -45,7 +45,7 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npx tsc --noEmit
       - run: CI=true npx expo prebuild --platform android --clean
-      - run: ./apply-android-fixes.sh && ./apply-native.sh
+      - run: bash ./apply-android-fixes.sh && bash ./apply-native.sh
       - name: Gradle assembleRelease
         working-directory: apk-notif-gopay/android
         run: ./gradlew assembleRelease
@@ -53,7 +53,7 @@ jobs:
         run: |
           mkdir -p hasil
           cp android/app/build/outputs/apk/release/app-release.apk hasil/notif-gopay-sayur-v1.0.0.apk
-          ./verify-apk.sh hasil/notif-gopay-sayur-v1.0.0.apk
+          bash ./verify-apk.sh hasil/notif-gopay-sayur-v1.0.0.apk
       - uses: actions/upload-artifact@v4
         with:
           name: notif-gopay-sayur-v1.0.0
