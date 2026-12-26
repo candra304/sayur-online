@@ -46,6 +46,7 @@ jobs:
       - run: npx tsc --noEmit
       - run: CI=true npx expo prebuild --platform android --clean
       - run: bash ./apply-android-fixes.sh && bash ./apply-native.sh
+      - run: sed -i '/foojay-resolver-convention/d' node_modules/@react-native/gradle-plugin/settings.gradle.kts
       - name: Gradle assembleRelease
         working-directory: apk-notif-gopay/android
         run: ./gradlew assembleRelease
