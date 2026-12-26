@@ -85,6 +85,7 @@ export function CheckoutPanel({ cart, total, maskedWa, account, onClose, onPaid 
   return <div className="fixed inset-0 z-[60] flex items-end justify-center bg-lime-950/25 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="qris-heading">
     <section className="glass-panel pop-spring max-h-[90dvh] w-full space-y-4 overflow-y-auto p-5 text-lime-950 sm:max-w-md">
       <header className="flex items-start justify-between gap-2"><div><h2 id="qris-heading" className="text-lg font-extrabold">Pembayaran QRIS</h2><p className="text-xs">{maskedWa}</p></div><button disabled={finishing} onClick={onClose} className="lime-btn px-3 py-2 text-xs">Tutup</button></header>
+      <p className="text-xs">Bisa dibayar dari semua e-wallet dan m-banking yang mendukung QRIS: GoPay, DANA, OVO, ShopeePay, LinkAja, dan bank lainnya.</p>
       {order ? <div className="space-y-2 rounded-xl bg-white p-3 text-center">
         <p className="text-sm">Bayar persis nominal ini</p><p className="text-3xl font-extrabold">Rp{formatRupiah(order.nominal_unik)}</p>
         {qr ? <img className="mx-auto max-w-full" src={qr} alt="Kode QRIS untuk pesanan ini" /> : qrFailed ? <button onClick={() => setQrAttempt(n => n + 1)}>QR gagal ditampilkan. Coba lagi</button> : <p>Menyiapkan gambar QR…</p>}
