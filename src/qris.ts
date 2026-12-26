@@ -25,7 +25,8 @@ async function request(query: string, options: RequestInit) {
 
 export async function createOrder(cart: CartItem[], total: number, signal: AbortSignal): Promise<QrisOrder> {
   if (totalError(total)) throw new Error(totalError(total));
-  const data = await request('', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({total}), signal });
+  const items = cart.map(it => ({ nama: it.name, qty: it.qty, satuan: it.unit, harga: it.price }));
+  const data = await request('', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({total, items}), signal });
   if (data.total !== total || typeof data.kode !== 'string' || !data.kode.startsWith('SO-') ||
       !Number.isInteger(data.nominal_unik) || data.nominal_unik <= total || data.nominal_unik > total + 999 ||
       typeof data.payload_qris !== 'string' || !data.payload_qris.trim()) throw new Error('Data QRIS tidak sesuai.');
