@@ -4,6 +4,13 @@ import { checkOrder, createOrder, encodeQr, totalError, type QrisOrder } from '.
 import type { CartItem } from './types';
 
 const pollLimit = 15 * 60_000;
+const transferTujuan: [string, string][] = [
+  ['GoPay', '08990952685'],
+  ['ShopeePay', '08990952685'],
+  ['DANA', '08990952685'],
+  ['OVO', '08990952685'],
+  ['BSI a.n. Izmail', '7295941027'],
+];
 type Props = {
   cart: CartItem[]; total: number; maskedWa: string; account: string;
   onClose: () => void; onPaid: (order: QrisOrder, paidAt: string) => Promise<void>;
@@ -24,6 +31,11 @@ export function CheckoutPanel({ cart, total, maskedWa, account, onClose, onPaid 
   const [finishing, setFinishing] = useState(false);
   const [expired, setExpired] = useState(false);
   const [error, setError] = useState('');
+  const [copied, setCopied] = useState('');
+  const copy = async (label: string, value: string) => {
+    try { await navigator.clipboard.writeText(value); setCopied(label + ' tersalin'); }
+    catch { setCopied('Gagal menyalin, salin manual: ' + value); }
+  };
   const active = useRef<AbortController | null>(null);
   const done = useRef(false);
   const paid = useRef(onPaid);
@@ -92,6 +104,16 @@ export function CheckoutPanel({ cart, total, maskedWa, account, onClose, onPaid 
         <p className="text-sm">Kode pesanan: <strong>{order.kode}</strong></p>
         <p role="status">{finishing ? 'LUNAS. Pembayaran diterima, menyiapkan struk…' : expired ? 'Pemeriksaan berkala berhenti setelah 15 menit. Cek status secara manual.' : 'Menunggu konfirmasi pembayaran'}</p>
         <a href={'https://sayur-online-flamboyan.pages.dev/struk?kode=' + encodeURIComponent(order.kode)} target="_blank" rel="noopener noreferrer" className={finishing ? 'block min-h-11 rounded-xl bg-lime-800 px-4 py-3 text-sm font-bold text-white' : 'lime-btn inline-block px-3 py-2 text-xs'}>Lihat Struk</a>
+        <div className="space-y-2 pt-2 text-left">
+          <h3 className="text-sm font-extrabold">Atau transfer langsung</h3>
+          <p className="text-xs">Transfer persis <strong>Rp{formatRupiah(order.nominal_unik)}</strong>, jangan dibulatkan, agar pembayaranmu terdeteksi lunas.</p>
+          {transferTujuan.map(([nama, nomor]) => <div key={nama} className="flex flex-wrap items-center gap-2 rounded-xl bg-lime-50 p-2 text-sm">
+            <p className="min-w-0 flex-1"><strong>{nama}</strong><br />{nomor}<br /><span className="text-xs">Nominal: Rp{formatRupiah(order.nominal_unik)}</span></p>
+            <button className="lime-btn px-3 py-2 text-xs" onClick={() => void copy('Nomor ' + nama, nomor)}>Salin nomor</button>
+            <button className="lime-btn px-3 py-2 text-xs" onClick={() => void copy('Nominal', String(order.nominal_unik))}>Salin nominal</button>
+          </div>)}
+          {copied && <p role="status" className="text-xs font-semibold">{copied}</p>}
+        </div>
       </div> : <div className="space-y-2 rounded-xl bg-white p-3 text-sm"><h3 className="font-bold">Ringkasan pesanan</h3>{cart.map(it => <div key={it.key}><p>{it.name} · {it.qty} {it.unit} · Rp{formatRupiah(it.qty * it.price)}</p>{it.request && <p className="break-words text-xs">Catatan: {it.request}</p>}</div>)}<p className="font-bold">Total belanja: Rp{formatRupiah(total)}</p></div>}
       {(invalid || error) && <p role="alert" className="text-sm font-semibold text-red-800">{invalid || error}</p>}
       <button disabled={busy || finishing || !!invalid} onClick={order ? check : start} className="min-h-11 w-full rounded-xl bg-lime-800 px-4 text-sm font-bold text-white disabled:opacity-60">{busy ? 'Memproses…' : error ? 'Coba lagi' : order ? 'Cek status pembayaran' : 'Bayar dengan QRIS'}</button>
