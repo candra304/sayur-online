@@ -96,7 +96,7 @@ export function CheckoutPanel({ cart, total, maskedWa, account, onClose, onPaid 
 
   return <div className="fixed inset-0 z-[60] flex items-end justify-center bg-lime-950/25 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="qris-heading">
     <section className="glass-panel pop-spring max-h-[90dvh] w-full space-y-4 overflow-y-auto p-5 text-lime-950 sm:max-w-md">
-      <header className="flex items-start justify-between gap-2"><div><h2 id="qris-heading" className="text-lg font-extrabold">Pembayaran QRIS</h2><p className="text-xs">{maskedWa}</p></div><button disabled={finishing} onClick={onClose} className="lime-btn px-3 py-2 text-xs">Tutup</button></header>
+      <header className="flex items-start justify-between gap-2"><div><h2 id="qris-heading" className="text-lg font-extrabold">Pembayaran</h2><p className="text-xs">{maskedWa}</p></div><button disabled={finishing} onClick={onClose} className="lime-btn px-3 py-2 text-xs">Tutup</button></header>
       <p className="text-xs">Bisa dibayar dari semua e-wallet dan m-banking yang mendukung QRIS: GoPay, DANA, OVO, ShopeePay, LinkAja, dan bank lainnya.</p>
       {order ? <div className="space-y-2 rounded-xl bg-white p-3 text-center">
         <p className="text-sm">Bayar persis nominal ini</p><p className="text-3xl font-extrabold">Rp{formatRupiah(order.nominal_unik)}</p>
@@ -114,9 +114,9 @@ export function CheckoutPanel({ cart, total, maskedWa, account, onClose, onPaid 
           </div>)}
           {copied && <p role="status" className="text-xs font-semibold">{copied}</p>}
         </div>
-      </div> : <div className="space-y-2 rounded-xl bg-white p-3 text-sm"><h3 className="font-bold">Ringkasan pesanan</h3>{cart.map(it => <div key={it.key}><p>{it.name} · {it.qty} {it.unit} · Rp{formatRupiah(it.qty * it.price)}</p>{it.request && <p className="break-words text-xs">Catatan: {it.request}</p>}</div>)}<p className="font-bold">Total belanja: Rp{formatRupiah(total)}</p></div>}
+      </div> : <div className="space-y-3 rounded-xl bg-white p-3 text-sm"><div className="space-y-2"><h3 className="font-bold">Ringkasan pesanan</h3>{cart.map(it => <div key={it.key}><p>{it.name} · {it.qty} {it.unit} · Rp{formatRupiah(it.qty * it.price)}</p>{it.request && <p className="break-words text-xs">Catatan: {it.request}</p>}</div>)}<p className="font-bold">Total belanja: Rp{formatRupiah(total)}</p></div><div className="space-y-2"><h3 className="font-bold">Cara bayar</h3><p><strong>QRIS</strong> — semua e-wallet dan m-banking yang mendukung QRIS.</p><p><strong>Transfer langsung</strong></p>{transferTujuan.map(([nama, nomor]) => <p key={nama} className="flex flex-wrap justify-between gap-2 rounded-xl bg-lime-50 p-2"><strong>{nama}</strong><span>{nomor}</span></p>)}<p className="text-xs">Nomor tujuan dan nominal unik persisnya muncul sesudah pesanan dibuat. Jangan transfer dulu sebelum nominal uniknya tampil, agar pembayaranmu terdeteksi lunas.</p></div></div>}
       {(invalid || error) && <p role="alert" className="text-sm font-semibold text-red-800">{invalid || error}</p>}
-      <button disabled={busy || finishing || !!invalid} onClick={order ? check : start} className="min-h-11 w-full rounded-xl bg-lime-800 px-4 text-sm font-bold text-white disabled:opacity-60">{busy ? 'Memproses…' : error ? 'Coba lagi' : order ? 'Cek status pembayaran' : 'Bayar dengan QRIS'}</button>
+      <button disabled={busy || finishing || !!invalid} onClick={order ? check : start} className="min-h-11 w-full rounded-xl bg-lime-800 px-4 text-sm font-bold text-white disabled:opacity-60">{busy ? 'Memproses…' : error ? 'Coba lagi' : order ? 'Cek status pembayaran' : 'Buat pesanan & lihat cara bayar'}</button>
       {order && <details className="text-xs"><summary>Belum membayar dan ingin mengganti pesanan?</summary><p className="my-2">Jangan gunakan QR ini setelah mengganti pesanan. Jika sudah membayar, cek status tanpa membuat pesanan baru.</p><button disabled={busy || finishing} className="lime-btn px-3 py-2" onClick={() => { try { sessionStorage.removeItem(key); } catch { /* Opsional. */ } onClose(); }}>Tinggalkan pesanan ini</button></details>}
     </section>
   </div>;
