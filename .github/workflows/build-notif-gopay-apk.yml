@@ -24,6 +24,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+          cache: gradle
+          cache-dependency-path: apk-notif-gopay/package-lock.json
       - name: Ikon placeholder (aset biner tidak ikut repo)
         run: |
           python3 - <<'PY'
@@ -52,7 +54,7 @@ jobs:
         run: ./gradlew assembleRelease
       - name: Verifikasi APK
         run: |
-          mkdir -p hasil
+          mkdir -p hasil logs
           cp android/app/build/outputs/apk/release/app-release.apk hasil/notif-gopay-sayur-v1.0.0.apk
           bash ./verify-apk.sh hasil/notif-gopay-sayur-v1.0.0.apk
       - uses: actions/upload-artifact@v4
