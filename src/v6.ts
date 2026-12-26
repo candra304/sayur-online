@@ -309,6 +309,7 @@ export async function submitOrderToDesk(
       method: "POST",
       headers,
       body: JSON.stringify(order),
+      signal: AbortSignal.timeout(12_000),
     });
     if (res.ok) return "Terkirim ke Desk";
     return "Menunggu terkirim ke Desk";

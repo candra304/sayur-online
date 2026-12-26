@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { QrisOrder } from "./qris";
 import { AccountPop, LoginPop, ReceiptScreen } from "./AuthPanels";
 import { loadAccountProfile, type AccountProfile } from "./account";
 import { BubbleCanvas, BubbleDefs } from "./Bubble";
+import { listenLandingTrolley } from "./landingTrolley";
 import { CartPanel, CheckoutPanel, DetailPop } from "./Panels";
 import {
   CATEGORY_LABELS,
-  formatChange,
+  formatRupiah,
   formatPriceUnit,
   loadCart,
   loadState,
@@ -16,9 +18,7 @@ import type {
   AuthSession,
   CartItem,
   CategoryFilter,
-  OrderItemPayload,
   OrderPayload,
-  PaymentMethod,
   ReceiptRecord,
   StatusFilter,
   VegetableView,
@@ -29,7 +29,7 @@ import { optimizedImage, scheduleBackgroundPrefetch } from "./images";
 import {
   canSessionEdit,
   enqueueDeskOrder,
-  generateReceiptNo,
+  buildOrderItems,
   loadReceiptsForWa,
   loadSession,
   saveReceiptForWa,
@@ -59,7 +59,7 @@ export default function App() {
   const [category, setCategory] = useState<CategoryFilter>("semua");
   const [status, setStatus] = useState<StatusFilter>("semua");
   const [query, setQuery] = useState("");
-  const [mode, setMode] = useState<ViewMode>("bubble");
+  const [mode, setMode] = useState<ViewMode>("list");
   const [tappedRowId, setTappedRowId] = useState<string | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
@@ -77,12 +77,12 @@ export default function App() {
     const s = loadSession();
     return s ? loadReceiptsForWa(s.waNumber) : [];
   });
-  const [catMenuOpen, setCatMenuOpen] = useState(false);
-  const catMenuRef = useRef<HTMLDivElement | null>(null);
-
   useEffect(() => {
     saveCart(cart);
   }, [cart]);
+
+  const seenTrolleys = useRef(new Set<string>());
+  useEffect(() => listenLandingTrolley(items, seenTrolleys.current, setCart), [items]);
 
   // Gambar pop detail + ikon panel dimuat di belakang saat idle,
   // jadi klik item/keranjang tidak pernah menunggu gambar.
@@ -94,29 +94,6 @@ export default function App() {
     // Hanya sekali sesudah layar awal tenang.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  useEffect(() => {
-    if (!catMenuOpen) return;
-    const onPointerDown = (event: MouseEvent | TouchEvent) => {
-      if (
-        catMenuRef.current &&
-        !catMenuRef.current.contains(event.target as Node)
-      ) {
-        setCatMenuOpen(false);
-      }
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setCatMenuOpen(false);
-    };
-    document.addEventListener("mousedown", onPointerDown);
-    document.addEventListener("touchstart", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", onPointerDown);
-      document.removeEventListener("touchstart", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [catMenuOpen]);
 
   const views = useMemo(() => toViews(items), [items]);
   const filtered = useMemo(() => {
@@ -192,48 +169,41 @@ export default function App() {
     setAccountOpen(false);
   };
 
-  const handlePaid = async (
-    method: PaymentMethod,
-    processedItems: OrderItemPayload[]
-  ) => {
+  const handlePaid = async (order: QrisOrder, paidAt: string) => {
     if (!session) {
       setCheckoutOpen(false);
       setPendingCheckout(true);
       setLoginOpen(true);
       return;
     }
-    const now = new Date();
-    const receiptNo = generateReceiptNo(now);
-    const orderId = `ORD-${now.getTime()}`;
     const orderPayload: OrderPayload = {
-      order_id: orderId,
+      order_id: order.kode,
       customer_wa: session.waNumber,
-      items: processedItems,
-      payment_method: method,
-      total: cartTotal,
-      receipt_no: receiptNo,
-      created_at: now.toISOString(),
-      status: "paid_preview",
+      items: buildOrderItems(order.cart),
+      payment_method: "qris",
+      total: order.total,
+      nominal_unik: order.nominal_unik,
+      receipt_no: order.kode,
+      created_at: paidAt,
+      status: "paid",
     };
 
     const deskStatus = await submitOrderToDesk(orderPayload, session.token);
     enqueueDeskOrder(orderPayload, deskStatus);
 
     const receipt: ReceiptRecord = {
-      order_id: orderId,
-      receipt_no: receiptNo,
-      created_at: now.toISOString(),
-      customer_wa: session.waNumber,
+      ...orderPayload,
       masked_wa: session.maskedWa,
-      payment_method: method,
-      total: cartTotal,
-      items: processedItems,
-      payment_status: "LUNAS (simulasi preview)",
+      payment_status: "LUNAS",
       desk_status: deskStatus,
     };
     saveReceiptForWa(session.waNumber, receipt);
     setReceipts(loadReceiptsForWa(session.waNumber));
-    setCart([]);
+    setCart(current => current.flatMap(item => {
+      const purchased = order.cart.find(line => line.key === item.key);
+      if (!purchased) return [item];
+      return item.qty > purchased.qty ? [{ ...item, qty: item.qty - purchased.qty }] : [];
+    }));
     setCheckoutOpen(false);
     setActiveReceipt(receipt);
   };
@@ -251,6 +221,13 @@ export default function App() {
     }, 160);
   };
 
+  const cartQty = cart.reduce((sum, line) => sum + line.qty, 0);
+  function openCheckout() {
+    setCartOpen(false);
+    if (session) setCheckoutOpen(true);
+    else { setPendingCheckout(true); setLoginOpen(true); }
+  }
+
   const today = new Date().toLocaleDateString("id-ID", {
     weekday: "short",
     day: "numeric",
@@ -259,15 +236,15 @@ export default function App() {
   });
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-[#DCEBC7] text-lime-950">
+    <div className="flex h-full flex-col overflow-hidden bg-[#f6f8f5] text-[#19271f]">
       <BubbleDefs />
-      <header className="relative z-30 border-b border-lime-900/10 bg-[#DCEBC7] px-3 pb-2 pt-2">
+      <header className="app-header relative z-30 px-4 pb-3 pt-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2.5">
-            <img src={optimizedImage("/icons/logo-sayur-online.png")} alt="Logo Sayur Online" width={167} height={192} fetchPriority="high" decoding="async" className="h-[64px] w-auto shrink-0 object-contain" draggable={false} />
+            <img src={optimizedImage("/icons/logo-sayur-online.png")} alt="Logo Sayur Online" width={167} height={192} fetchPriority="high" decoding="async" className="h-12 w-auto shrink-0 object-contain" draggable={false} />
             <div className="min-w-0">
-              <h1 className="sr-only">Sayur Online</h1>
-              <p className="flex items-center gap-1 text-[11px] font-medium leading-tight text-lime-800">
+              <h1 className="brand-name">Sayur Online</h1>
+              <p className="flex items-center gap-1 text-xs font-medium text-[#606f65]">
                 <Icon3D name="kalender" size={18} className="shrink-0 rounded-md border-0 bg-transparent shadow-none" />
                 <span>Pontianak · {today}</span>
               </p>
@@ -277,7 +254,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => (session ? setAccountOpen(true) : setLoginOpen(true))}
-              className="inline-flex min-h-[46px] max-w-[160px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-lime-900/12 bg-[#E6EFE0] px-3 py-2 text-[12px] font-semibold text-lime-950 active:bg-lime-200/70"
+              className="account-btn flex min-h-11 max-w-40 items-center gap-1.5 px-3 text-[13px] font-semibold"
             >
               {session && profile?.photoDataUrl ? (
                 <img
@@ -305,7 +282,7 @@ export default function App() {
               type="button"
               aria-label="Buka Keranjang"
               onClick={() => setCartOpen(true)}
-              className="relative inline-flex min-h-[46px] min-w-[46px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-lime-900/12 bg-[#E6EFE0] px-2 py-1.5 text-[12px] font-semibold text-lime-900 active:bg-lime-200/70"
+              className="relative flex min-h-11 items-center gap-1.5 rounded-xl border border-[#dbe3dc] bg-white px-2"
             >
               <img
                 src={optimizedImage("/icons/keranjang-oren.png")}
@@ -314,81 +291,20 @@ export default function App() {
                 height={112}
                 fetchPriority="high"
                 decoding="async"
-                className="h-auto w-16 shrink-0 object-contain"
+                className="h-auto w-10 shrink-0 object-contain"
                 draggable={false}
               />
               <span className="hidden min-[440px]:inline">Keranjang</span>
               {cart.length > 0 ? (
-                <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-lime-700 px-1 text-[10px] font-semibold tabular-nums text-white">
-                  {cart.length}
+                <span key={cartQty} className="cart-badge">
+                  {cartQty}
                 </span>
               ) : null}
             </button>
           </div>
         </div>
 
-        <div className="mt-2 flex items-center gap-2">
-          <div ref={catMenuRef} className="relative shrink-0">
-            <button
-              type="button"
-              aria-haspopup="listbox"
-              aria-expanded={catMenuOpen}
-              onClick={() => setCatMenuOpen((open) => !open)}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-lime-900/15 bg-white px-3 text-[11px] font-semibold text-lime-950 shadow-sm active:bg-lime-50"
-            >
-              <span>
-                Kategori: {category === "semua" ? "Semua" : CATEGORY_LABELS[category]}
-              </span>
-              <svg
-                viewBox="0 0 16 16"
-                className={`h-3.5 w-3.5 shrink-0 text-lime-800 transition-transform duration-150 ${
-                  catMenuOpen ? "rotate-180" : ""
-                }`}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="m4 6 4 4 4-4" />
-              </svg>
-            </button>
-
-            {catMenuOpen ? (
-              <ul
-                role="listbox"
-                aria-label="Pilih kategori"
-                className="dropdown-spring absolute left-0 top-[calc(100%+6px)] z-40 w-44 overflow-hidden rounded-xl border border-lime-900/12 bg-white p-1 shadow-[0_8px_20px_rgba(0,0,0,0.08)]"
-              >
-                {CATEGORY_FILTERS.map((key) => {
-                  const active = category === key;
-                  return (
-                    <li key={key} role="option" aria-selected={active}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCategory(key);
-                          setCatMenuOpen(false);
-                        }}
-                        className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors ${
-                          active
-                            ? "bg-lime-500/20 font-semibold text-lime-950"
-                            : "text-lime-900 hover:bg-lime-50"
-                        }`}
-                      >
-                        <span>{key === "semua" ? "Semua" : CATEGORY_LABELS[key]}</span>
-                        {active ? (
-                          <span className="h-2 w-2 rounded-full bg-lime-700" aria-hidden="true" />
-                        ) : null}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : null}
-          </div>
-
+        <div className="mt-2">
           <label className="relative flex min-w-0 flex-1 items-center">
             <Icon3D
               name="cari"
@@ -399,17 +315,21 @@ export default function App() {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Cari item"
-              className="h-10 w-full min-w-0 rounded-xl border border-lime-900/15 bg-white pl-8 pr-3 text-[12px] text-lime-950 outline-none placeholder:text-lime-700/60 focus:border-lime-600"
+              aria-label="Cari bahan belanja" placeholder="Cari sayur, lauk, atau bumbu…"
+              className="search-field h-11 w-full min-w-0 pl-9 pr-3 text-sm"
             />
           </label>
         </div>
 
-        <div className="mt-1.5 flex w-full items-center gap-1.5">
+        <nav className="category-strip" aria-label="Kategori barang">
+          {CATEGORY_FILTERS.map(key => <button key={key} type="button" aria-pressed={category === key} onClick={() => setCategory(key)}>{key === 'semua' ? 'Semua kategori' : CATEGORY_LABELS[key]}</button>)}
+        </nav>
+        <div className="mt-2 flex w-full gap-2">
           {STATUS_FILTERS.map((key) => (
             <button
               key={key}
               type="button"
+              aria-pressed={status === key}
               onClick={() => setStatus(key)}
               className={chipClass(status === key)}
             >
@@ -426,52 +346,12 @@ export default function App() {
         </div>
       </header>
 
-      <main className="relative min-h-0 flex-1 overflow-hidden">
-        {mode === "bubble" ? (
-          <BubbleCanvas items={filtered} onOpen={setDetailId} />
-        ) : (
-          <ul className="absolute inset-0 divide-y divide-lime-900/10 overflow-y-auto bg-white">
-            {listRows.length === 0 ? (
-              <li className="px-4 py-8 text-center text-sm font-medium text-lime-800">
-                Tidak ada item yang cocok dengan pencarian atau filter.
-              </li>
-            ) : (
-              listRows.map((view) => (
-                <li key={view.id}>
-                  <button
-                    type="button"
-                    onClick={() => openListRow(view.id)}
-                    className={`tap-row flex w-full items-center gap-3 px-4 py-3 text-left ${
-                      tappedRowId === view.id ? "is-tapped" : ""
-                    }`}
-                  >
-                    <ItemThumb view={view} className="h-11 w-11 text-sm" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-lime-950">
-                        {view.name}
-                      </span>
-                      <span className="block truncate text-[11px] font-medium tabular-nums text-lime-800">
-                        {CATEGORY_LABELS[view.category]} · {formatPriceUnit(view.price, view.unit)}
-                      </span>
-                    </span>
-                    <span
-                      className={`shrink-0 text-right text-xs font-semibold tabular-nums ${STATUS[view.status].diffTextClass}`}
-                    >
-                      {formatChange(view)}
-                    </span>
-                  </button>
-                </li>
-              ))
-            )}
-          </ul>
-        )}
-      </main>
-
-      <div className="flex shrink-0 justify-center px-3 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2">
+      <div className="catalog-toolbar">
+        <div><h2>Etalase pasar</h2><p>{filtered.length} barang</p></div>
         <div
           role="group"
           aria-label="Mode tampilan"
-          className="toggle-glass relative grid w-48 grid-cols-2 rounded-full p-1"
+          className="toggle-glass relative grid w-36 grid-cols-2 rounded-full p-1"
         >
           <div
             aria-hidden="true"
@@ -484,8 +364,8 @@ export default function App() {
             type="button"
             aria-pressed={mode === "bubble"}
             onClick={() => setMode("bubble")}
-            className={`relative z-10 rounded-full py-1.5 text-xs font-semibold ${
-              mode === "bubble" ? "text-lime-950" : "text-lime-800"
+            className={`relative z-10 min-h-10 rounded-full text-[13px] font-semibold ${
+              mode === "bubble" ? "text-white" : "text-[#606f65]"
             }`}
           >
             Bubble
@@ -494,14 +374,59 @@ export default function App() {
             type="button"
             aria-pressed={mode === "list"}
             onClick={() => setMode("list")}
-            className={`relative z-10 rounded-full py-1.5 text-xs font-semibold ${
-              mode === "list" ? "text-lime-950" : "text-lime-800"
+            className={`relative z-10 min-h-10 rounded-full text-[13px] font-semibold ${
+              mode === "list" ? "text-white" : "text-[#606f65]"
             }`}
           >
-            List
+            Daftar
           </button>
         </div>
       </div>
+
+      <main className="relative min-h-0 flex-1 overflow-hidden">
+        {mode === "bubble" ? (
+          <BubbleCanvas items={filtered} onOpen={setDetailId} />
+        ) : (
+          <ul className="absolute inset-0 overflow-y-auto list-surface">
+            {listRows.length === 0 ? (
+              <li className="empty-state text-sm">
+                Tidak ada item yang cocok dengan pencarian atau filter.
+              </li>
+            ) : (
+              listRows.map((view) => (
+                <li key={view.id} className="product-line">
+                  <button
+                    type="button"
+                    onClick={() => openListRow(view.id)}
+                    className={`tap-row flex min-w-0 flex-1 items-center gap-3 px-2 py-2 text-left ${
+                      tappedRowId === view.id ? "is-tapped" : ""
+                    }`}
+                  >
+                    <ItemThumb view={view} className="h-11 w-11 text-sm" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-semibold text-[#19271f]">
+                        {view.name}
+                      </span>
+                      <span className="block truncate text-xs tabular-nums text-[#606f65]">
+                        {formatPriceUnit(view.price, view.unit)}
+                      </span>
+                      <small className={STATUS[view.status].diffTextClass}>Harga {STATUS_LABELS[view.status].toLowerCase()}</small>
+                    </span>
+                  </button>
+                  <button type="button" className="quick-add" aria-label={`Tambah 1 ${view.unit} ${view.name}`} onClick={() => addToCart(view, 1, "")}>+</button>
+                </li>
+              ))
+            )}
+          </ul>
+        )}
+      </main>
+
+      {cart.length > 0 && <footer className="cart-dock">
+        <button type="button" onClick={() => setCartOpen(true)} aria-label="Lihat isi keranjang">
+          <small>{cart.length} baris belanja · Lihat keranjang</small><strong>Rp{formatRupiah(cartTotal)}</strong>
+        </button>
+        <button type="button" className="pay-cta" onClick={openCheckout}>Bayar</button>
+      </footer>}
 
       {detail && (
         <DetailPop
@@ -525,20 +450,13 @@ export default function App() {
             setCart((prev) => prev.filter((item) => item.key !== key))
           }
           onClose={() => setCartOpen(false)}
-          onCheckout={() => {
-            setCartOpen(false);
-            if (!session) {
-              setPendingCheckout(true);
-              setLoginOpen(true);
-            } else {
-              setCheckoutOpen(true);
-            }
-          }}
+          onCheckout={openCheckout}
         />
       )}
       {checkoutOpen && session && (
         <CheckoutPanel
           cart={cart}
+          account={session.waNumber}
           maskedWa={session.maskedWa}
           total={cartTotal}
           onClose={() => setCheckoutOpen(false)}

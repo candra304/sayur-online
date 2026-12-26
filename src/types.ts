@@ -120,6 +120,7 @@ export interface OrderPayload {
   items: OrderItemPayload[];
   payment_method: PaymentMethod;
   total: number;
+  nominal_unik?: number;
   receipt_no: string;
   created_at: string;
   status: string;
@@ -134,6 +135,7 @@ export interface ReceiptRecord {
   masked_wa: string;
   payment_method: PaymentMethod;
   total: number;
+  nominal_unik?: number;
   items: OrderItemPayload[];
   payment_status: string;
   desk_status: DeskSyncStatus;

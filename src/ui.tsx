@@ -17,42 +17,44 @@ export type StatusStyle = {
 
 export const STATUS: Record<ChangeStatus, StatusStyle> = {
   naik: {
-    ring: "#4D7C0F",
-    badgeClass: "border border-lime-700/30 bg-lime-400/40 text-lime-900",
+    ring: "#287347",
+    badgeClass: "border border-[#c6dfce] bg-[#edf6ef] text-[#175538]",
     label: "Naik",
-    diffTextClass: "text-lime-800",
-    bubbleFill: "#D9F99D",
-    gradFrom: "#ECFCCB",
-    gradTo: "#84CC16",
-    fallbackTextFill: "#1a2e05",
+    diffTextClass: "text-[#175538]",
+    bubbleFill: "#edf6ef",
+    gradFrom: "#e5f3e8",
+    gradTo: "#bfdcc7",
+    fallbackTextFill: "#175538",
   },
   turun: {
-    ring: "#DC2626",
-    badgeClass: "border border-red-600/30 bg-red-500/20 text-red-800",
+    ring: "#ae4444",
+    badgeClass: "border border-[#eccdcd] bg-[#fcf1f1] text-[#893333]",
     label: "Turun",
-    diffTextClass: "text-red-700",
-    bubbleFill: "#FECACA",
-    gradFrom: "#FEE2E2",
-    gradTo: "#DC2626",
-    fallbackTextFill: "#450a0a",
+    diffTextClass: "text-[#893333]",
+    bubbleFill: "#fcf1f1",
+    gradFrom: "#f9e8e8",
+    gradTo: "#eac4c4",
+    fallbackTextFill: "#893333",
   },
   stabil: {
-    ring: "#64748B",
-    badgeClass: "border border-slate-500/30 bg-slate-400/30 text-slate-700",
+    ring: "#627286",
+    badgeClass: "border border-[#d4dce4] bg-[#f1f4f7] text-[#475569]",
     label: "Stabil",
-    diffTextClass: "text-slate-600",
-    bubbleFill: "#E2E8F0",
-    gradFrom: "#F1F5F9",
-    gradTo: "#94A3B8",
-    fallbackTextFill: "#0f172a",
+    diffTextClass: "text-[#475569]",
+    bubbleFill: "#f1f4f7",
+    gradFrom: "#eaf0f5",
+    gradTo: "#cbd5df",
+    fallbackTextFill: "#475569",
   },
 };
 
 /** Kelas chip filter: aktif lime pekat, tidak aktif putih datar. */
 export function chipClass(active: boolean): string {
+  const base =
+    "inline-flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-full border px-3 text-[12px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#175538]";
   return active
-    ? "inline-flex flex-1 items-center justify-center gap-1 rounded-full bg-lime-600 px-2 py-1.5 text-[11px] font-semibold text-white"
-    : "inline-flex flex-1 items-center justify-center gap-1 rounded-full border border-lime-900/12 bg-white px-2 py-1.5 text-[11px] font-medium text-lime-900";
+    ? `${base} border-[#175538] bg-[#175538] text-white`
+    : `${base} border-[#dbe3dc] bg-white text-[#526258] hover:bg-[#f4f7f4]`;
 }
 
 /** Inisial nama untuk fallback gambar, contoh "Cabai Rawit" -> "CR". */
@@ -81,7 +83,7 @@ export function Icon3D({
   return (
     <span
       style={{ width: size, height: size }}
-      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-lime-700/15 bg-white/85 shadow-sm ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[10px] border border-[#dbe3dc]/60 bg-white shadow-none ${className}`}
     >
       <img
         src={optimizedImage(`/icons/${name}.png`)}
@@ -129,7 +131,7 @@ export function ItemThumb({
   const [failed, setFailed] = useState(false);
   const ring = STATUS[view.status].ring;
   const style = {
-    boxShadow: `0 0 0 2px ${ring}, 0 0 0 5px ${ring}26`,
+    boxShadow: `0 0 0 2px ${ring}, 0 0 0 5px color-mix(in srgb, ${ring} 12%, transparent)`,
   };
   if (view.image && !failed) {
     return (
@@ -142,17 +144,17 @@ export function ItemThumb({
         decoding="async"
         onError={() => setFailed(true)}
         style={style}
-        className={`rounded-full bg-[#DCEBC7] object-cover ${className ?? "h-12 w-12"}`}
+        className={`rounded-full bg-[#f2f5f2] object-cover ${className ?? "h-12 w-12"}`}
       />
     );
   }
   return (
     <div
       style={style}
-      className={`flex items-center justify-center rounded-full bg-gradient-to-br font-extrabold ${
-        STATUS[view.status].gradTo === "#84CC16"
+      className={`flex items-center justify-center rounded-full bg-[#f2f5f2] bg-gradient-to-br font-extrabold ${
+        view.status === "naik"
           ? "from-lime-200 via-lime-400 to-lime-600"
-          : STATUS[view.status].ring === "#DC2626"
+          : view.status === "turun"
             ? "from-red-200 via-red-400 to-red-600"
             : "from-slate-200 via-slate-300 to-slate-500"
       } ${className ?? "h-12 w-12"}`}
@@ -236,10 +238,8 @@ export function QtyStepper({
     }
   };
 
-  const btn = compact ? "lime-btn h-7 w-7 text-sm" : "lime-btn h-9 w-9 text-base";
-  const inputCls = compact
-    ? "h-7 w-14 rounded-lg border border-lime-700/25 bg-white/90 px-1.5 text-center text-xs font-bold text-lime-950 outline-none focus:border-lime-600"
-    : "h-9 w-20 rounded-xl border border-lime-700/25 bg-white/90 px-2 text-center text-sm font-bold text-lime-950 outline-none focus:border-lime-600";
+  const btn = `lime-btn inline-flex shrink-0 items-center justify-center rounded-[10px] ${compact ? "h-[32px] w-[32px]" : "h-[40px] w-[40px]"}`;
+  const inputCls = `min-w-0 rounded-[12px] border border-[#dbe3dc] bg-white text-center font-semibold tabular-nums text-[#19271f] focus:border-[#175538] focus:outline-none focus:ring-2 focus:ring-[#175538]/15 ${compact ? "h-[32px] w-[56px] text-[13px]" : "h-[40px] w-[72px] text-[14px]"}`;
 
   return (
     <div className="flex items-center gap-1.5">
@@ -256,7 +256,7 @@ export function QtyStepper({
         onBlur={handleBlur}
         className={inputCls}
       />
-      <span className={compact ? "text-[11px] font-bold text-lime-800" : "text-xs font-bold text-lime-800"}>
+      <span className={`shrink-0 text-[#606f65] ${compact ? "text-[11px]" : "text-[12px]"}`}>
         {unit}
       </span>
       <button type="button" aria-label="Tambah jumlah" onClick={step(1)} className={btn}>

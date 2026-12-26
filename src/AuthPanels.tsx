@@ -596,7 +596,8 @@ export function ReceiptScreen({
     ),
     ``,
     `Metode: ${paymentMethodLabel(receipt.payment_method)}`,
-    `*Total: Rp${formatRupiah(receipt.total)}*`,
+    `Total belanja: Rp${formatRupiah(receipt.total)}`,
+    ...(receipt.nominal_unik ? [`*Dibayar: Rp${formatRupiah(receipt.nominal_unik)}*`] : []),
     ``,
     receipt.desk_status,
   ];
@@ -682,10 +683,11 @@ export function ReceiptScreen({
           </ul>
 
           <div className="mt-3 flex items-center justify-between text-sm font-extrabold text-lime-950">
-            <span>Total</span>
+            <span>Total belanja</span>
             <span>Rp{formatRupiah(receipt.total)}</span>
           </div>
 
+          {receipt.nominal_unik && <p className="mt-2 flex justify-between font-bold"><span>Dibayar dengan QRIS</span><span>Rp{formatRupiah(receipt.nominal_unik)}</span></p>}
           <p className="mt-3 rounded-xl border border-lime-700/20 bg-white/80 px-3 py-2 text-center text-[11px] font-semibold text-lime-800">
             {receipt.desk_status}
           </p>
