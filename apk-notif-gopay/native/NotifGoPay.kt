@@ -42,6 +42,16 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import kotlin.concurrent.thread
 
+// Aplikasi yang sudah punya jalur sensor khusus; jalur umum tidak boleh dobel.
+val PAKET_KHUSUS = setOf(
+  "com.gojek.gopaymerchant", "com.gojek.resto", "com.gojek.gopay",
+  "com.shopeepay.id", "com.shopee.id", "id.dana", "ovo.id",
+  "co.id.bankbsi.superapp", "com.bsm.activity2",
+  "com.whatsapp", "com.whatsapp.w4b", "com.google.android.gm",
+  "com.google.android.apps.messaging", "com.samsung.android.messaging",
+  "com.candra.notifgopay"
+)
+
 object NotifStore {
   fun prefs(c: Context) = c.getSharedPreferences("notif_gopay", Context.MODE_PRIVATE).also {
     if (it.contains("token")) it.edit().remove("token").apply()
@@ -126,6 +136,7 @@ class GoPayListenerService : NotificationListenerService() {
       val pkg = sbn.packageName ?: return
       if ((sbn.notification.flags and android.app.Notification.FLAG_GROUP_SUMMARY) != 0) return
       val pr0 = NotifStore.prefs(this)
+      if (!pr0.getBoolean("sensor_induk", true)) return
       val ex0 = sbn.notification.extras
       val title0 = ex0.getCharSequence("android.title")?.toString() ?: ""
       val text0 = ex0.getCharSequence("android.text")?.toString() ?: ""
@@ -182,7 +193,8 @@ class GoPayListenerService : NotificationListenerService() {
         "ovo.id" to "ovo",
         "co.id.bankbsi.superapp" to "bsi",
         "com.bsm.activity2" to "bsi"
-      )[pkg] ?: return
+      )[pkg]
+      if (sumber != null) {
       val ex = sbn.notification.extras
       val title = ex.getCharSequence("android.title")?.toString() ?: ""
       val text = ex.getCharSequence("android.text")?.toString() ?: ""
@@ -213,6 +225,17 @@ class GoPayListenerService : NotificationListenerService() {
         .put("idempotensi", hash)
       NotifStore.log(this, "Notifikasi $pkg nominal=$nominal")
       NotifStore.send(this, payload) {}
+      return
+      }
+      // Jalur umum: hanya aplikasi yang dinyalakan manual user di daftar aplikasi.
+      if (pkg in PAKET_KHUSUS) return
+      if ((sbn.notification.flags and android.app.Notification.FLAG_ONGOING_EVENT) != 0) return
+      val appsOn = pr0.getStringSet("apps_on", emptySet()) ?: emptySet()
+      if (pkg !in appsOn) return
+      val label = runCatching {
+        packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
+      }.getOrDefault(pkg)
+      kirimKotak("lainnya", pkg, title0, isi0, label, "")
     } catch (_: Exception) {}
   }
 }
@@ -237,6 +260,7 @@ class NotifGoPayModule(private val ctx: ReactApplicationContext) : ReactContextB
       putString("grupWa", pr.getString("grup_wa", "") ?: "")
       putBoolean("sensorEmail", pr.getBoolean("sensor_email", false))
       putBoolean("sensorSms", pr.getBoolean("sensor_sms", false))
+      putBoolean("sensorInduk", pr.getBoolean("sensor_induk", true))
     })
   }
   @ReactMethod fun setConfig(endpoint: String, token: String, p: Promise) {
@@ -255,6 +279,43 @@ class NotifGoPayModule(private val ctx: ReactApplicationContext) : ReactContextB
     NotifStore.prefs(ctx).edit().putString("grup_wa", grupWa.trim())
       .putBoolean("sensor_email", email).putBoolean("sensor_sms", sms).apply()
     p.resolve(true)
+  }
+  @ReactMethod fun setSensorInduk(on: Boolean, p: Promise) {
+    NotifStore.prefs(ctx).edit().putBoolean("sensor_induk", on).apply()
+    p.resolve(on)
+  }
+  // Semua aplikasi yang bisa dibuka dari launcher HP ini (queries MAIN/LAUNCHER
+  // di manifest; tanpa QUERY_ALL_PACKAGES). Bawaan OFF, khusus ditandai.
+  @ReactMethod fun getInstalledApps(p: Promise) {
+    thread {
+      val hasil = Arguments.createArray()
+      runCatching {
+        val pm = ctx.packageManager
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val appsOn = NotifStore.prefs(ctx).getStringSet("apps_on", emptySet()) ?: emptySet()
+        val terlihat = mutableSetOf<String>()
+        pm.queryIntentActivities(intent, 0)
+          .map { it.activityInfo.packageName to it.loadLabel(pm).toString() }
+          .filter { terlihat.add(it.first) }
+          .sortedBy { it.second.lowercase() }
+          .forEach { (paket, nama) ->
+            hasil.pushMap(Arguments.createMap().apply {
+              putString("nama", nama)
+              putString("paket", paket)
+              putBoolean("khusus", paket in PAKET_KHUSUS)
+              putBoolean("on", paket in appsOn)
+            })
+          }
+      }
+      p.resolve(hasil)
+    }
+  }
+  @ReactMethod fun setAppSensor(paket: String, on: Boolean, p: Promise) {
+    val pr = NotifStore.prefs(ctx)
+    val appsOn = (pr.getStringSet("apps_on", emptySet()) ?: emptySet()).toMutableSet()
+    if (on) appsOn.add(paket) else appsOn.remove(paket)
+    pr.edit().putStringSet("apps_on", appsOn).apply()
+    p.resolve(on)
   }
   // GET HTTPS ke Desk memakai token tersimpan; token tidak pernah keluar ke JS.
   @ReactMethod fun deskGet(path: String, p: Promise) {
@@ -279,7 +340,7 @@ class NotifGoPayModule(private val ctx: ReactApplicationContext) : ReactContextB
   }
   @ReactMethod fun sendTest(endpoint: String, token: String, p: Promise) {
     val payload = JSONObject().put("sumber", "notif-gopay-sayur").put("tes", true)
-      .put("judul", "Tes").put("isi", "Tes dari aplikasi Notif GoPay Sayur").put("nominal", 1)
+      .put("judul", "Tes").put("isi", "Tes dari APK Multi Sensor").put("nominal", 1)
       .put("waktu", System.currentTimeMillis())
     NotifStore.send(ctx, payload, endpoint, token) { p.resolve(it) }
   }
@@ -299,7 +360,7 @@ class KabarService : Service() {
       Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
     val n = Notification.Builder(this, "kabar")
       .setSmallIcon(android.R.drawable.ic_dialog_info)
-      .setContentTitle("Notif GoPay Sayur")
+      .setContentTitle("APK Multi Sensor")
       .setContentText("Menunggu kabar pembayaran")
       .setContentIntent(buka).setOngoing(true).build()
     if (Build.VERSION.SDK_INT >= 29)

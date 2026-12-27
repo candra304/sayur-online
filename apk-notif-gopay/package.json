@@ -1,6 +1,6 @@
 {
   "name": "notif-gopay-sayur",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "main": "index.ts",
   "dependencies": {
     "expo": "~58.1.1",

@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Verifikasi APK — langkah WAJIB sebelum kirim APK ke HP / Play Store.
-# Usage: ./verify-apk.sh [path-apk]   (default: hasil/notif-gopay-sayur-v1.3.0.apk)
+# Usage: ./verify-apk.sh [path-apk]   (default: hasil/apk-multi-sensor-v1.4.0.apk)
 # Cek: aapt2 badging, apksigner verify (+ sertifikat penandatangan),
 #      dexdump (modul kunci harus ada — bukti R8 tidak membuangnya),
 #      isi APK (dex/.so/bundle).
 set -euo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-APK="${1:-$PROJECT_DIR/hasil/notif-gopay-sayur-v1.3.0.apk}"
+APK="${1:-$PROJECT_DIR/hasil/apk-multi-sensor-v1.4.0.apk}"
 BT="${ANDROID_HOME:-$HOME/Android/sdk}/build-tools/36.0.0"
 [ -d "$BT" ] || BT="$(ls -d "${ANDROID_HOME:-$HOME/Android/sdk}"/build-tools/*/ 2>/dev/null | sort -V | tail -1)"
 BT="${BT%/}"
@@ -28,8 +28,8 @@ FAIL=0
 echo "=== aapt2 dump badging ==="
 BADGING="$("$BT/aapt2" dump badging "$APK")" || FAIL=1
 echo "$BADGING" | grep -E "^package:|^sdkVersion:|^targetSdkVersion:|^application-label:|^launchable-activity:" || FAIL=1
-echo "$BADGING" | grep -q "package: name='com.candra.notifgopay' versionCode='3' versionName='1.2.0'" || { echo "FAIL: package/versionCode/versionName bukan com.candra.notifgopay / 3 / 1.2.0"; FAIL=1; }
-echo "$BADGING" | grep -q "^application-label:'Notif GoPay Sayur'" || { echo "FAIL: application-label bukan Notif GoPay Sayur"; FAIL=1; }
+echo "$BADGING" | grep -q "package: name='com.candra.notifgopay' versionCode='5' versionName='1.4.0'" || { echo "FAIL: package/versionCode/versionName bukan com.candra.notifgopay / 5 / 1.4.0"; FAIL=1; }
+echo "$BADGING" | grep -q "^application-label:'APK Multi Sensor'" || { echo "FAIL: application-label bukan APK Multi Sensor"; FAIL=1; }
 
 echo "=== apksigner verify ==="
 "$BT/apksigner" verify --verbose --print-certs "$APK" || FAIL=1
@@ -54,7 +54,7 @@ done
 
 echo "=== string fitur di bundle ==="
 unzip -p "$APK" assets/index.android.bundle > "$TMPD/bundle" 2>/dev/null || FAIL=1
-for s in 'Notif GoPay Sayur' 'Akses notifikasi' 'sayur-online-flamboyan.pages.dev/api/notif-gopay'; do
+for s in 'APK Multi Sensor' 'Semua aplikasi di HP ini' 'Sensor utama' 'sayur-online-flamboyan.pages.dev/api/notif-gopay'; do
   if grep -aq "$s" "$TMPD/bundle"; then echo "OK bundle: $s"; else echo "FAIL bundle: $s tidak ada"; FAIL=1; fi
 done
 

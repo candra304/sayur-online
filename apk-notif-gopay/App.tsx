@@ -7,10 +7,13 @@ import { StatusBar } from 'expo-status-bar';
 const M = NativeModules.NotifGoPay as {
   isListenerEnabled(): Promise<boolean>;
   openListenerSettings(): void;
-  getConfig(): Promise<{ endpoint: string; log: string; receiver?: boolean; grupWa?: string; sensorEmail?: boolean; sensorSms?: boolean }>;
+  getConfig(): Promise<{ endpoint: string; log: string; receiver?: boolean; grupWa?: string; sensorEmail?: boolean; sensorSms?: boolean; sensorInduk?: boolean }>;
   setReceiver(on: boolean): Promise<boolean>;
   setConfig(endpoint: string, token: string): Promise<boolean>;
   setSensor(grupWa: string, email: boolean, sms: boolean): Promise<boolean>;
+  setSensorInduk(on: boolean): Promise<boolean>;
+  getInstalledApps(): Promise<{ nama: string; paket: string; khusus: boolean; on: boolean }[]>;
+  setAppSensor(paket: string, on: boolean): Promise<boolean>;
   deskGet(path: string): Promise<string>;
   sendTest(endpoint: string, token: string): Promise<string>;
 } | undefined;
@@ -42,6 +45,9 @@ export default function App() {
   const [katKotak, setKatKotak] = useState<'wa' | 'pembayaran' | 'email' | 'sms' | 'lainnya'>('wa');
   const [kotak, setKotak] = useState<Pesan[]>([]);
   const [deskMsg, setDeskMsg] = useState('');
+  const [sensorInduk, setSensorInduk] = useState(true);
+  const [apps, setApps] = useState<{ nama: string; paket: string; khusus: boolean; on: boolean }[]>([]);
+  const [cariApp, setCariApp] = useState('');
 
   const muatDesk = useCallback(async () => {
     if (!M?.deskGet) return;
@@ -67,7 +73,7 @@ export default function App() {
     const c = await M.getConfig();
     if (initial) {
       if (c.endpoint) setEndpoint(c.endpoint);
-      setGrupWa(c.grupWa || ''); setSensorEmail(!!c.sensorEmail); setSensorSms(!!c.sensorSms);
+      setGrupWa(c.grupWa || ''); setSensorEmail(!!c.sensorEmail); setSensorSms(!!c.sensorSms); setSensorInduk(c.sensorInduk !== false);
     }
     setLog(c.log || 'Belum ada catatan.');
     setReceiver(!!c.receiver);
@@ -75,6 +81,7 @@ export default function App() {
 
   useEffect(() => { refresh(true); muatDesk(); const t = setInterval(refresh, 5000); return () => clearInterval(t); }, [refresh, muatDesk]);
   useEffect(() => { if (tab === 'kotak') muatKotak(katKotak); if (tab === 'ringkasan' || tab === 'pesanan') muatDesk(); }, [tab, katKotak, muatDesk, muatKotak]);
+  useEffect(() => { if (tab === 'sensor' && M?.getInstalledApps) M.getInstalledApps().then(setApps).catch(() => {}); }, [tab]);
 
   const save = async () => {
     if (!M) return;
@@ -98,6 +105,12 @@ export default function App() {
     if (!M) { setMsg('Modul native tidak tersedia.'); return; }
     try { setMsg(await M.sendTest(endpoint.trim(), token.trim())); } catch { setMsg('Tes gagal. Periksa jaringan dan endpoint.'); }
     refresh();
+  };
+  const toggleInduk = async () => { if (M?.setSensorInduk) setSensorInduk(await M.setSensorInduk(!sensorInduk)); };
+  const toggleApp = async (paket: string, on: boolean) => {
+    if (!M?.setAppSensor) return;
+    const hasil = await M.setAppSensor(paket, on);
+    setApps(a => a.map(x => x.paket === paket ? { ...x, on: hasil } : x));
   };
   const linkStruk = (kode: string) => endpoint.replace(/\/api\/.*$/, '') + '/struk?kode=' + kode;
 
@@ -209,6 +222,7 @@ export default function App() {
             <View key={m.id} style={s.card}>
               <Text style={s.rowTitle}>{m.grup || m.judul || m.sumber}</Text>
               {!!m.pengirim && <Text style={s.small}>Dari: {m.pengirim} · {waktu(m.dibuat_at)}</Text>}
+              {!!m.sumber && <Text style={s.small}>{m.sumber}</Text>}
               <Text style={s.body}>{m.isi}</Text>
             </View>
           ))}
@@ -220,12 +234,15 @@ export default function App() {
           <Text style={s.title}>Sensor & Penerima</Text>
           <View style={[s.card, enabled ? s.ok : s.warn]}>
             <Text style={s.cardTitle}>{enabled === null ? 'Mengecek izin…' : enabled ? 'Izin akses notifikasi aktif' : 'Izin belum aktif'}</Text>
-            <Text style={s.body}>APK ini hanya memproses notifikasi dari aplikasi yang dipilih: pembayaran masuk GoPay Merchant, GoPay, ShopeePay, DANA, OVO, BSI; pesan grup WA yang namanya kamu isi; email Gmail dan SMS bila saklarnya kamu nyalakan. Semuanya diteruskan lewat HTTPS ke Desk milikmu. Izin diberikan manual di Pengaturan Android dan bisa dicabut kapan saja.</Text>
+            <Text style={s.body}>APK ini hanya memproses notifikasi dari aplikasi yang kamu pilih: pembayaran masuk GoPay Merchant, GoPay, ShopeePay, DANA, OVO, BSI; pesan grup WA yang namanya kamu isi; email Gmail dan SMS bila saklarnya kamu nyalakan; dan aplikasi lain apa pun di HP ini yang kamu nyalakan manual di daftar bawah. Yang OFF tidak diteruskan sama sekali. Semuanya lewat HTTPS ke Desk milikmu. Izin diberikan manual di Pengaturan Android dan bisa dicabut kapan saja.</Text>
             {!enabled && (
               <Pressable style={s.btn} onPress={() => M?.openListenerSettings()}>
                 <Text style={s.btnText}>Buka Pengaturan Akses Notifikasi</Text>
               </Pressable>
             )}
+            <Pressable style={[s.chip, sensorInduk && s.chipAktif]} onPress={toggleInduk}>
+              <Text style={[s.chipText, sensorInduk && s.chipTextAktif]}>Sensor utama: {sensorInduk ? 'NYALA' : 'MATI (semua berhenti diteruskan)'}</Text>
+            </Pressable>
           </View>
 
           <Text style={s.label}>Alamat endpoint web</Text>
@@ -246,6 +263,30 @@ export default function App() {
           <Pressable style={s.btn} onPress={save}><Text style={s.btnText}>Simpan</Text></Pressable>
           <Pressable style={[s.btn, s.btn2]} onPress={test}><Text style={s.btnText}>Kirim Tes ke Web</Text></Pressable>
 
+          <Text style={s.label}>Semua aplikasi di HP ini ({apps.length}) — nyalakan manual yang mau disambungkan ke Desk</Text>
+          <Text style={s.small}>Bawaan semua OFF. Yang ON, notifikasinya diteruskan lewat HTTPS ke Kotak Masuk kategori Lainnya. Android hanya bisa membaca notifikasi aplikasi lain, bukan isi di dalam aplikasinya. Aplikasi bertanda sensor khusus sudah punya jalur sendiri di atas, tidak dobel.</Text>
+          <TextInput style={s.input} value={cariApp} onChangeText={setCariApp} placeholder="Cari nama aplikasi…" autoCapitalize="none" />
+          {apps
+            .filter(a => !cariApp || (a.nama + ' ' + a.paket).toLowerCase().includes(cariApp.toLowerCase()))
+            .sort((a, b) => Number(b.on) - Number(a.on) || a.nama.localeCompare(b.nama))
+            .slice(0, 80)
+            .map(a => (
+              <View key={a.paket} style={s.row}>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.rowTitle}>{a.nama}</Text>
+                  <Text style={s.small}>{a.paket}</Text>
+                </View>
+                {a.khusus
+                  ? <Text style={s.badge}>SENSOR KHUSUS</Text>
+                  : (
+                    <Pressable style={[s.chip, a.on && s.chipAktif]} onPress={() => toggleApp(a.paket, !a.on)}>
+                      <Text style={[s.chipText, a.on && s.chipTextAktif]}>{a.on ? 'ON' : 'OFF'}</Text>
+                    </Pressable>
+                  )}
+              </View>
+            ))}
+          {!apps.length && <Text style={s.small}>Daftar aplikasi belum terbaca. Buka ulang tab Sensor.</Text>}
+
           <View style={[s.card, receiver ? s.ok : s.warn]}>
             <Text style={s.cardTitle}>{receiver ? 'Penerima kabar: NYALA' : 'Penerima kabar: mati'}</Text>
             <Text style={s.body}>Nyalakan di HP mana pun yang mau bunyi tiap ada pembayaran masuk. Sensor pembayaran cukup satu HP yang ada aplikasi penerima dananya.</Text>
@@ -256,7 +297,7 @@ export default function App() {
           {!!msg && <Text style={s.msg}>{msg}</Text>}
           <Text style={s.label}>Catatan terakhir</Text>
           <View style={s.card}><Text style={s.mono}>{log}</Text></View>
-          <Text style={s.small}>APK Multi Sensor · Desk Sayur Online v1.3.0 · Desain Google Stitch, wiring Muse. Belum terbukti otomatis sebelum dites pesan dan pembayaran asli di HP sensor.</Text>
+          <Text style={s.small}>APK Multi Sensor · Desk Sayur Online v1.4.0 · Desain Google Stitch, wiring Muse. Belum terbukti otomatis sebelum dites pesan dan pembayaran asli di HP sensor.</Text>
         </>)}
       </ScrollView>
     </View>
