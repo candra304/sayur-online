@@ -124,16 +124,81 @@ class GoPayListenerService : NotificationListenerService() {
   override fun onNotificationPosted(sbn: StatusBarNotification) {
     try {
       val pkg = sbn.packageName ?: return
-      if (pkg !in setOf("com.gojek.gopaymerchant", "com.gojek.resto")) return
       if ((sbn.notification.flags and android.app.Notification.FLAG_GROUP_SUMMARY) != 0) return
+      val pr0 = NotifStore.prefs(this)
+      val ex0 = sbn.notification.extras
+      val title0 = ex0.getCharSequence("android.title")?.toString() ?: ""
+      val text0 = ex0.getCharSequence("android.text")?.toString() ?: ""
+      val big0 = ex0.getCharSequence("android.bigText")?.toString() ?: ""
+      val isi0 = listOf(text0, big0).filter { it.isNotBlank() }.distinct().joinToString(" | ")
+      fun kirimKotak(kategori: String, sumber: String, judul: String, isi: String, pengirim: String, grup: String) {
+        if (isi.isBlank() && judul.isBlank()) return
+        val hash = MessageDigest.getInstance("SHA-256")
+          .digest(("${sbn.key}|$kategori|$judul|$isi").toByteArray(Charsets.UTF_8))
+          .joinToString("") { "%02x".format(it) }
+        val now = System.currentTimeMillis()
+        if (pr0.getString("last_kotak_dedupe", "") == hash && now - pr0.getLong("last_kotak_at", 0) < 10 * 60 * 1000) return
+        pr0.edit().putString("last_kotak_dedupe", hash).putLong("last_kotak_at", now).apply()
+        val endpoint = (pr0.getString("endpoint", "") ?: "").replace("/api/notif-gopay", "/api/kotak-masuk")
+        val payload = JSONObject().put("kategori", kategori).put("sumber", sumber)
+          .put("judul", judul).put("isi", isi).put("pengirim", pengirim).put("grup", grup)
+          .put("idempotensi", hash)
+        NotifStore.log(this, "Kotak masuk $kategori dari $sumber")
+        NotifStore.send(this, payload, endpoint, NotifStore.storedToken(this, pr0.getString("endpoint", "") ?: "")) {}
+      }
+      when (pkg) {
+        "com.whatsapp", "com.whatsapp.w4b" -> {
+          val grupDiizinkan = (pr0.getString("grup_wa", "") ?: "").trim()
+          if (grupDiizinkan.isEmpty()) return
+          // Judul notifikasi grup WA: "Nama Grup" atau "Nama Grup: Pengirim" / subText nama grup.
+          val sub = ex0.getCharSequence("android.subText")?.toString() ?: ""
+          val cocokGrup = title0.equals(grupDiizinkan, true) || sub.equals(grupDiizinkan, true) ||
+            title0.startsWith("$grupDiizinkan:", true) || title0.startsWith("$grupDiizinkan ", true)
+          if (!cocokGrup) return
+          val pengirim = when {
+            title0.contains(":") -> title0.substringAfter(":").trim()
+            isi0.contains(":") -> isi0.substringBefore(":").trim().take(60)
+            else -> ""
+          }
+          kirimKotak("wa", "whatsapp", title0, isi0, pengirim, grupDiizinkan); return
+        }
+        "com.google.android.gm" -> {
+          if (!pr0.getBoolean("sensor_email", false)) return
+          kirimKotak("email", "gmail", title0, isi0, title0, ""); return
+        }
+        "com.google.android.apps.messaging", "com.samsung.android.messaging" -> {
+          if (!pr0.getBoolean("sensor_sms", false)) return
+          kirimKotak("sms", "sms", title0, isi0, title0, ""); return
+        }
+      }
+      // Paket aplikasi penerima dana yang didengar -> label sumber.
+      val sumber = mapOf(
+        "com.gojek.gopaymerchant" to "gopay-merchant",
+        "com.gojek.resto" to "gopay-merchant",
+        "com.gojek.gopay" to "gopay",
+        "com.shopeepay.id" to "shopeepay",
+        "com.shopee.id" to "shopeepay",
+        "id.dana" to "dana",
+        "ovo.id" to "ovo",
+        "co.id.bankbsi.superapp" to "bsi",
+        "com.bsm.activity2" to "bsi"
+      )[pkg] ?: return
       val ex = sbn.notification.extras
       val title = ex.getCharSequence("android.title")?.toString() ?: ""
       val text = ex.getCharSequence("android.text")?.toString() ?: ""
       val big = ex.getCharSequence("android.bigText")?.toString() ?: ""
       val full = listOf(title, text, big).filter { it.isNotBlank() }.distinct().joinToString(" | ")
-      if (!Regex("""(?i)\b(?:pembayaran\s+(?:masuk|diterima|berhasil|sukses)|(?:menerima|terima|ada)\s+pembayaran|uang\s+masuk|saldo\s+bertambah)\b""").containsMatchIn(full)) return
+      // Hanya dana MASUK. Merchant: frasa lama. E-wallet/bank: wajib frasa masuk
+      // eksplisit, karena "pembayaran berhasil" di sana artinya dana keluar.
+      val masuk = if (sumber == "gopay-merchant")
+        Regex("""(?i)\b(?:pembayaran\s+(?:masuk|diterima|berhasil|sukses)|(?:menerima|terima|ada)\s+pembayaran|uang\s+masuk|saldo\s+bertambah)\b""")
+      else
+        Regex("""(?i)(?:transfer\s+(?:dana\s+)?masuk|dana\s+masuk|uang\s+masuk|pembayaran\s+(?:masuk|diterima)|top\s?up\s+berhasil|saldo\s+(?:bertambah|masuk)|kredit|diterima|received)""")
+      if (!masuk.containsMatchIn(full)) return
       val nominal = NotifStore.parseAmount(full) ?: return
-      if (listOf("gagal", "batal", "kedaluwarsa", "refund", "pengembalian", "belum", "menunggu", "pending", "promo", "tidak berhasil").any { full.lowercase().contains(it) }) return
+      if (listOf("gagal", "batal", "kedaluwarsa", "refund", "pengembalian", "belum", "menunggu", "pending", "promo", "tidak berhasil",
+          "cashback", "poin", "kupon", "diskon", "terkirim", "berhasil dikirim", "berhasil dibayar", "debit", "penarikan", "tarik tunai")
+          .any { full.lowercase().contains(it) }) return
       val hash = MessageDigest.getInstance("SHA-256")
         .digest(("${sbn.key}|$full").toByteArray(Charsets.UTF_8))
         .joinToString("") { "%02x".format(it) }
@@ -142,7 +207,8 @@ class GoPayListenerService : NotificationListenerService() {
       pr.edit().putString("last_dedupe", hash).putLong("last_dedupe_at", now).apply()
       val payload = JSONObject()
         .put("sumber", "notif-gopay-sayur")
-        .put("paket", pkg).put("judul", title).put("isi", full)
+        .put("sumber_aplikasi", sumber)
+        .put("paket", pkg).put("judul", title).put("isi", "[$sumber] $full")
         .put("nominal", nominal).put("waktu", sbn.postTime)
         .put("idempotensi", hash)
       NotifStore.log(this, "Notifikasi $pkg nominal=$nominal")
@@ -168,6 +234,9 @@ class NotifGoPayModule(private val ctx: ReactApplicationContext) : ReactContextB
 
       putString("log", pr.getString("log", "") ?: "")
       putBoolean("receiver", pr.getBoolean("receiver_on", false))
+      putString("grupWa", pr.getString("grup_wa", "") ?: "")
+      putBoolean("sensorEmail", pr.getBoolean("sensor_email", false))
+      putBoolean("sensorSms", pr.getBoolean("sensor_sms", false))
     })
   }
   @ReactMethod fun setConfig(endpoint: String, token: String, p: Promise) {
@@ -181,6 +250,32 @@ class NotifGoPayModule(private val ctx: ReactApplicationContext) : ReactContextB
     if (on) { if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i) }
     else ctx.stopService(i)
     p.resolve(on)
+  }
+  @ReactMethod fun setSensor(grupWa: String, email: Boolean, sms: Boolean, p: Promise) {
+    NotifStore.prefs(ctx).edit().putString("grup_wa", grupWa.trim())
+      .putBoolean("sensor_email", email).putBoolean("sensor_sms", sms).apply()
+    p.resolve(true)
+  }
+  // GET HTTPS ke Desk memakai token tersimpan; token tidak pernah keluar ke JS.
+  @ReactMethod fun deskGet(path: String, p: Promise) {
+    if (!path.startsWith("/api/") || path.contains("..")) { p.resolve(""); return }
+    val pr = NotifStore.prefs(ctx)
+    val endpoint = pr.getString("endpoint", "") ?: ""
+    val token = NotifStore.storedToken(ctx, endpoint)
+    if (!NotifStore.validEndpoint(endpoint) || token.isBlank()) { p.resolve(""); return }
+    val base = endpoint.substringBefore("/api/")
+    thread {
+      var hasil = ""
+      var conn: HttpURLConnection? = null
+      try {
+        conn = URL(base + path).openConnection() as HttpURLConnection
+        conn.instanceFollowRedirects = false
+        conn.connectTimeout = 10000; conn.readTimeout = 10000
+        conn.setRequestProperty("Authorization", "Bearer $token")
+        if (conn.responseCode == 200) hasil = conn.inputStream.bufferedReader().readText()
+      } catch (_: Exception) {} finally { conn?.disconnect() }
+      p.resolve(hasil)
+    }
   }
   @ReactMethod fun sendTest(endpoint: String, token: String, p: Promise) {
     val payload = JSONObject().put("sumber", "notif-gopay-sayur").put("tes", true)
