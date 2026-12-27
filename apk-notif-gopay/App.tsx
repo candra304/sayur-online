@@ -256,7 +256,7 @@ export default function App() {
           {!!msg && <Text style={s.msg}>{msg}</Text>}
           <Text style={s.label}>Catatan terakhir</Text>
           <View style={s.card}><Text style={s.mono}>{log}</Text></View>
-          <Text style={s.small}>Desk Sayur Online v1.3.0 · Desain Google Stitch, wiring Muse. Belum terbukti otomatis sebelum dites pesan dan pembayaran asli di HP sensor.</Text>
+          <Text style={s.small}>APK Multi Sensor · Desk Sayur Online v1.3.0 · Desain Google Stitch, wiring Muse. Belum terbukti otomatis sebelum dites pesan dan pembayaran asli di HP sensor.</Text>
         </>)}
       </ScrollView>
     </View>
