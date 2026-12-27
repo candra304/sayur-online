@@ -35,7 +35,7 @@ echo "=== apksigner verify ==="
 "$BT/apksigner" verify --verbose --print-certs "$APK" || FAIL=1
 
 echo "=== dexdump: modul kunci (harus > 0 refs) ==="
-TMPD="$(mktemp -d "$PROJECT_DIR/logs/.verify-apk.XXXXXX")"
+TMPD="$(mktemp -d)"
 trap 'rm -rf "$TMPD"' EXIT
 unzip -o -q "$APK" 'classes*.dex' -d "$TMPD"
 for mod in 'expo/modules' 'com/facebook/react' 'com/candra/notifgopay'; do
