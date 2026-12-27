@@ -54,8 +54,9 @@ done
 
 echo "=== string fitur di bundle ==="
 unzip -p "$APK" assets/index.android.bundle > "$TMPD/bundle" 2>/dev/null || FAIL=1
+# Bundle Hermes: string berkarakter non-ASCII disimpan UTF-16, cek dua encoding.
 for s in 'APK Multi Sensor' 'Semua aplikasi di HP ini' 'Sensor utama' 'sayur-online-flamboyan.pages.dev/api/notif-gopay'; do
-  if grep -aq "$s" "$TMPD/bundle"; then echo "OK bundle: $s"; else echo "FAIL bundle: $s tidak ada"; FAIL=1; fi
+  if python3 -c 'import sys; b=open(sys.argv[1],"rb").read(); s=sys.argv[2]; sys.exit(0 if s.encode() in b or s.encode("utf-16le") in b else 1)' "$TMPD/bundle" "$s"; then echo "OK bundle: $s"; else echo "FAIL bundle: $s tidak ada"; FAIL=1; fi
 done
 
 echo "=== isi APK ==="
